@@ -1,7 +1,9 @@
 {
   "header": {
     "title": "Feedback",
-    "description": "Send bug reports and feedback.",
+    "description": "Submit bug reports as GitHub Issues.",
+    "dmNote": "Direct messages are also accepted on X (<x>{{x}}</x>).",
+    "modifiedNote": "If you are using a modified build (unofficial build or fork), please report bugs and feature requests to the distributor of that build, not to the original project.",
     "issuesLink": "Issues Page (GitHub)"
   },
   "shared": {
@@ -17,7 +19,7 @@
     "private": "Private",
     "publicTitle": "Public Report",
     "privateTitle": "Private Report",
-    "publicDescription": "The <strong>title</strong> and <strong>description</strong> of your report will be public.\nOther information such as contact details, attachments, and device info will remain private.",
+    "publicDescription": "The <strong>title</strong>, <strong>details</strong>, <strong>contact</strong>, and environment info will be posted in a public Issue. Avoid entering private info such as email addresses. Submitting opens GitHub's new issue page where you can attach files or logs.",
     "privateDescription": "Feedback and inquiries are not published. Only the developer can review them."
   },
   "fields": {
@@ -26,7 +28,7 @@
     "contact": "Contact",
     "bugTitlePlaceholder": "Describe the bug briefly",
     "bugDetailPlaceholder": "Explain what happened, how to reproduce it, and what you expected",
-    "bugContactPlaceholder": "Email address or X account (used only if the developer needs to contact you)",
+    "bugContactPlaceholder": "e.g. X handle (posted publicly in the Issue; avoid private email addresses)",
     "inquiryTitlePlaceholder": "Enter a subject",
     "inquiryDetailPlaceholder": "Describe your feedback or question in detail",
     "inquiryContactPlaceholder": "Email address or X account (used only when the developer needs to contact you)"
@@ -53,10 +55,12 @@
     "unavailable": "Log could not be retrieved."
   },
   "submit": {
-    "sending": "Sending..."
+    "sending": "Sending...",
+    "openGitHub": "Create GitHub Issue"
   },
   "messages": {
     "bugSuccess": "Your bug report has been sent. Thank you!",
+    "bugOpenedGitHub": "Opened the GitHub issue creation page. Please review and submit it.",
     "inquirySuccess": "Your feedback has been sent. Thank you!"
   },
   "errors": {

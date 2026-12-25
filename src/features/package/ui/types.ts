@@ -14,7 +14,15 @@ export interface PackageHeaderSectionProps {
   item: PackageItem;
   listLink: To;
   listLabel: string;
+  listLinkState?: HomeRestoreState;
   heroImage: string;
+}
+
+export interface PackageSidebarPreviewActions {
+  editHref: string;
+  editLabel: string;
+  livePackageHref?: string;
+  livePackageLabel?: string;
 }
 
 export interface PackageContentSectionProps {
@@ -46,11 +54,22 @@ export interface PackageSidebarSectionProps {
   noticeLoading: boolean;
   renderableLicenses: PackageLicenseEntry[];
   licenseTypesLabel: string;
+  rollbackTarget: string | null;
+  blockedByPolicy: boolean;
+  policyBlockedMessage: string;
+  isPackageBlocked: boolean;
+  isAuthorBlocked: boolean;
   onOpenNotice: () => void;
   onOpenLicense: (license: PackageLicenseEntry) => void;
   onDownload: () => Promise<void>;
   onUpdate: () => Promise<void>;
   onRemove: () => Promise<void>;
+  onRollback: (version: string) => Promise<void>;
+  onHidePackage: () => void;
+  onHideAuthor: () => void;
+  onUnblockPackage: () => void;
+  onUnblockAuthor: () => void;
+  previewActions?: PackageSidebarPreviewActions;
 }
 
 export interface LicenseModalProps {
@@ -74,4 +93,5 @@ export interface UsePackageInstallActionsResult {
   onDownload: () => Promise<void>;
   onUpdate: () => Promise<void>;
   onRemove: () => Promise<void>;
+  onRollback: (version: string) => Promise<void>;
 }

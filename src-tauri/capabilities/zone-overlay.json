@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "zone-overlay",
+  "description": "Minimal capability for fullscreen zone overlay windows",
+  "local": true,
+  "windows": ["zone-overlay-*"],
+  "permissions": ["core:default", "core:event:default", "core:window:allow-close"]
+}

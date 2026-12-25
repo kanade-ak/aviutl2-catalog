@@ -40,7 +40,7 @@
     },
     "support-feedback": {
       "title": "フィードバック",
-      "description": "不具合報告や改善要望・問い合わせの送信するフォーム"
+      "description": "不具合報告を送信するフォーム（GitHubのIssue作成ページが開きます）"
     },
     "support-register": {
       "title": "パッケージ登録",

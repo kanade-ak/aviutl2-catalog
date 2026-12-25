@@ -13,8 +13,9 @@ export async function buildRelevantChangelogHtml(
   item: UpdatesItem,
   markdown: string,
   sourceUrl: string,
+  githubRef?: string,
 ): Promise<string> {
-  const sections = await buildRelevantChangelogSections(item, markdown, sourceUrl);
+  const sections = await buildRelevantChangelogSections(item, markdown, sourceUrl, githubRef);
   return sections
     .map((section) => {
       if (!section.version) return section.html;
@@ -28,9 +29,10 @@ export async function buildRelevantChangelogSections(
   item: UpdatesItem,
   markdown: string,
   sourceUrl: string,
+  githubRef?: string,
 ): Promise<RenderedChangelogSection[]> {
   const sections = sliceRelevantChangelogMarkdownWithMeta(item, markdown);
-  const { renderMarkdown } = await import('@/utils/markdown');
+  const { renderMarkdownAsync } = await import('@/utils/markdown');
 
   return Promise.all(
     sections.map(async (section) => {
@@ -38,7 +40,7 @@ export async function buildRelevantChangelogSections(
         return {
           version: '',
           date: '',
-          html: await renderMarkdown(section.markdown, { baseUrl: sourceUrl }),
+          html: await renderMarkdownAsync(section.markdown, { baseUrl: sourceUrl, githubRef }),
         };
       }
 
@@ -46,7 +48,7 @@ export async function buildRelevantChangelogSections(
       const lines = section.markdown.split('\n');
       const contentToRender = lines.slice(1).join('\n').trim();
 
-      const html = await renderMarkdown(contentToRender, { baseUrl: sourceUrl });
+      const html = await renderMarkdownAsync(contentToRender, { baseUrl: sourceUrl, githubRef });
       return {
         version: section.version,
         date: section.date,
@@ -84,28 +86,28 @@ export function sliceRelevantChangelogMarkdownWithMeta(item: UpdatesItem, markdo
     return [];
   }
 
-  const matches = Array.from(rawMarkdown.matchAll(VERSION_HEADING_RE))
-    .map((match) => ({
-      version: match[1],
-      date: match[2] || match[3] || '',
-      index: match.index ?? 0,
-    }))
-    .filter((entry) => knownVersions.has(entry.version));
+  // 未知のバージョン見出しも含めて先に全セクション境界を確定してから対象版を抽出する
+  const allMatches = Array.from(rawMarkdown.matchAll(VERSION_HEADING_RE)).map((match) => ({
+    version: match[1],
+    date: match[2] || match[3] || '',
+    index: match.index ?? 0,
+  }));
 
-  if (matches.length === 0) {
+  const hasKnownHeading = allMatches.some((entry) => knownVersions.has(entry.version));
+  if (!hasKnownHeading) {
     return [{ version: '', date: '', markdown: rawMarkdown }];
   }
 
-  return matches
+  return allMatches
     .map((match, index) => {
-      const nextIndex = matches[index + 1]?.index ?? rawMarkdown.length;
+      const nextIndex = allMatches[index + 1]?.index ?? rawMarkdown.length;
       return {
         version: match.version,
         date: match.date,
         markdown: rawMarkdown.slice(match.index, nextIndex).trim(),
       };
     })
-    .filter((section) => targetVersions.has(section.version) && section.markdown);
+    .filter((section) => knownVersions.has(section.version) && targetVersions.has(section.version) && section.markdown);
 }
 
 export function sliceRelevantChangelogMarkdown(item: UpdatesItem, markdown: string): string {

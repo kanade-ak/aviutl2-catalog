@@ -35,6 +35,7 @@
     "preparing": "Preparing...",
     "processing": "Processing...",
     "done": "Done",
+    "completed": "Completed",
     "error": "An error occurred"
   },
   "installerActions": {
@@ -62,7 +63,11 @@
     "downloadSourceMissing": "Download source is not specified.",
     "installerSourceInvalid": "installer.source is invalid.",
     "installerInstallStepInvalid": "installer.installSteps[{{index}}] is invalid.",
-    "installerUninstallStepInvalid": "installer.uninstallSteps[{{index}}] is invalid."
+    "installerUninstallStepInvalid": "installer.uninstallSteps[{{index}}] is invalid.",
+    "rollbackBackupMissing": "No backup was found for the previous version.",
+    "downloadSourceDisabled": "Downloads from this source are disabled in your settings. Enable it on the Extensions page in the sidebar.",
+    "installLogWriteFailed": "Failed to save install log: {{detail}}",
+    "installLogClearFailed": "Failed to clear install log: {{detail}}"
   },
   "submit": {
     "successDefault": "Submission completed!",
@@ -98,6 +103,8 @@
     "updating": "Updating...",
     "updateNow": "Update Now",
     "appliedMessage": "Update applied! Please restart the app.",
+    "checkFailed": "Could not check for updates. Check your network connection and try again.",
+    "unsupported": "Update checks are unavailable in the web-only development environment.",
     "failed": "The update failed. Check your network connection and permissions."
   },
   "windowControls": {
@@ -109,7 +116,8 @@
     "windowTitles": {
       "setup": "Setup",
       "main": "AviUtl2 Catalog",
-      "boothLogin": "BOOTH Login"
+      "boothLogin": "BOOTH Login",
+      "iconPicker": "Select Icon"
     },
     "errors": {
       "aviutlFolderRequired": "Please select the AviUtl2 folder.",
@@ -117,7 +125,13 @@
       "aviutlExeNotFound": "aviutl2.exe was not found: {{path}}",
       "launchAviutlFailed": "Failed to launch AviUtl2: {{detail}}",
       "exedit2NotInstalled": "Kenkun.AviUtlExEdit2 is not installed. Install it and try again.",
-      "aviutlRootNotConfigured": "The AviUtl2 root folder is not configured in settings.json."
+      "aviutlRootNotConfigured": "The AviUtl2 root folder is not configured in settings.json.",
+      "profileNotFound": "The specified AviUtl2 environment was not found.",
+      "profileDuplicate": "That AviUtl2 folder is already registered.",
+      "profileActiveCannotRemove": "The active AviUtl2 environment cannot be removed.",
+      "profileBusy": "Cannot change the AviUtl2 environment while a package operation is in progress.",
+      "profileMismatch": "The active AviUtl2 environment changed during the operation; aborting.",
+      "operationLockReleaseFailed": "Could not confirm release of the operation lock. Restart the app if later operations remain blocked."
     }
   }
 }

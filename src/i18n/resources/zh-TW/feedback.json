@@ -1,7 +1,9 @@
 {
   "header": {
     "title": "回饋",
-    "description": "傳送錯誤回報與意見回饋。",
+    "description": "將錯誤回報作為 GitHub Issue 提交。",
+    "dmNote": "也可透過 X（原 Twitter）（<x>{{x}}</x>）私訊聯繫。",
+    "modifiedNote": "如使用改造版（非官方建置或分支），其問題或需求請勿向原版（官方倉庫）回報，請洽改造版的發布者。",
     "issuesLink": "已回報的問題"
   },
   "shared": {
@@ -17,7 +19,7 @@
     "private": "私人",
     "publicTitle": "公開範圍",
     "privateTitle": "私人範圍",
-    "publicDescription": "<strong>標題</strong>與<strong>詳細內容</strong>會公開。聯絡方式、附件、裝置資訊與其他中繼資料仍會保持私人。",
+    "publicDescription": "<strong>標題</strong>、<strong>詳情</strong>、<strong>聯絡方式</strong>與環境資訊等將發布到公開 Issue 中，請注意不要填寫電子郵件等隱私資訊。送出後會開啟 GitHub 的新增 Issue 頁面，附件與記錄請在該頁面加入。",
     "privateDescription": "回饋與詢問不會公開，只有開發者可以查看。"
   },
   "fields": {
@@ -26,7 +28,7 @@
     "contact": "聯絡方式",
     "bugTitlePlaceholder": "請簡要描述錯誤",
     "bugDetailPlaceholder": "請說明發生了什麼、如何重現，以及你原本預期的結果",
-    "bugContactPlaceholder": "電子郵件地址或 X 帳號（僅在開發者需要聯絡你時使用）",
+    "bugContactPlaceholder": "例如 X 帳號（將公開顯示於 Issue 中，請注意勿填私人電子郵件）",
     "inquiryTitlePlaceholder": "請輸入主題",
     "inquiryDetailPlaceholder": "請詳細描述你的回饋或問題",
     "inquiryContactPlaceholder": "電子郵件地址或 X 帳號（僅在開發者需要聯絡你時使用）"
@@ -53,10 +55,12 @@
     "unavailable": "無法取得日誌。"
   },
   "submit": {
-    "sending": "傳送中..."
+    "sending": "傳送中...",
+    "openGitHub": "在 GitHub 建立 Issue"
   },
   "messages": {
     "bugSuccess": "錯誤回報已送出。謝謝。",
+    "bugOpenedGitHub": "已開啟 GitHub 的 Issue 建立頁面。請確認內容後提交。",
     "inquirySuccess": "回饋已送出。謝謝。"
   },
   "errors": {

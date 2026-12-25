@@ -49,35 +49,42 @@ export default function useRegisterInstallerLicenseHandlers({
   const updateLicenseField = useCallback(
     (key: string, field: string, value: string | boolean) => {
       notifyUserEdit();
-      setPackageForm((prev) => ({
-        ...prev,
-        licenses: (prev.licenses.length ? prev.licenses : [createEmptyLicense()]).map((license) => {
-          if (license.key !== key) return license;
-          const next = { ...license, [field]: value };
-          if (field === 'type') {
-            // 種別変更時に関連フィールドを同期し、矛盾状態（本文必須/不要の不一致）を防ぐ。
-            const nextType = String(value || '');
-            let nextBody = next.licenseBody;
-            let nextCopy = next.copyrights;
-            if (isUnknownRegisterLicenseType(nextType) || isOtherRegisterLicenseType(nextType)) {
-              next.isCustom = isOtherRegisterLicenseType(nextType);
-              if (isUnknownRegisterLicenseType(nextType)) {
-                nextBody = '';
+      setPackageForm((prev) => {
+        const baseList = prev.licenses.length ? prev.licenses : [{ ...createEmptyLicense(), key }];
+        return {
+          ...prev,
+          licenses: baseList.map((license) => {
+            if (license.key !== key) return license;
+            const next = { ...license, [field]: value };
+            if (field === 'type') {
+              // 種別変更時に関連フィールドを同期し本文必須/不要や残留 licenseName の矛盾を防ぐ
+              const nextType = String(value || '');
+              let nextBody = next.licenseBody;
+              let nextCopy = next.copyrights;
+              if (isUnknownRegisterLicenseType(nextType) || isOtherRegisterLicenseType(nextType)) {
+                next.isCustom = isOtherRegisterLicenseType(nextType);
+                if (isUnknownRegisterLicenseType(nextType)) {
+                  nextBody = '';
+                  next.licenseName = '';
+                }
+                nextCopy = [createEmptyCopyright()];
+              } else {
+                next.licenseName = '';
+                if (!String(next.licenseBody || '').trim()) {
+                  next.isCustom = false;
+                }
+                nextCopy = nextCopy.length ? nextCopy : [createEmptyCopyright()];
               }
-              nextCopy = [createEmptyCopyright()];
-            } else if (!String(next.licenseBody || '').trim()) {
-              next.isCustom = false;
-              nextCopy = nextCopy.length ? nextCopy : [createEmptyCopyright()];
+              next.licenseBody = nextBody;
+              next.copyrights = nextCopy;
             }
-            next.licenseBody = nextBody;
-            next.copyrights = nextCopy;
-          }
-          if (field === 'licenseBody' && value && String(value).trim().length > 0) {
-            next.isCustom = true;
-          }
-          return next;
-        }),
-      }));
+            if (field === 'licenseBody' && value && String(value).trim().length > 0) {
+              next.isCustom = true;
+            }
+            return next;
+          }),
+        };
+      });
     },
     [notifyUserEdit, setPackageForm],
   );
@@ -85,41 +92,66 @@ export default function useRegisterInstallerLicenseHandlers({
   const toggleLicenseTemplate = useCallback(
     (key: string, useTemplate: boolean) => {
       notifyUserEdit();
-      setPackageForm((prev) => ({
-        ...prev,
-        licenses: (prev.licenses.length ? prev.licenses : [createEmptyLicense()]).map((license) => {
-          if (license.key !== key) return license;
-          const forcedCustom = isOtherRegisterLicenseType(license.type);
-          const forcedUnknown = isUnknownRegisterLicenseType(license.type);
-          if (forcedUnknown) {
-            return {
-              ...license,
-              isCustom: false,
-              licenseBody: '',
-            };
-          }
-          if (forcedCustom) {
+      setPackageForm((prev) => {
+        const baseList = prev.licenses.length ? prev.licenses : [{ ...createEmptyLicense(), key }];
+        return {
+          ...prev,
+          licenses: baseList.map((license) => {
+            if (license.key !== key) return license;
+            const forcedCustom = isOtherRegisterLicenseType(license.type);
+            const forcedUnknown = isUnknownRegisterLicenseType(license.type);
+            if (forcedUnknown) {
+              return {
+                ...license,
+                isCustom: false,
+                licenseBody: '',
+              };
+            }
+            if (forcedCustom) {
+              return {
+                ...license,
+                isCustom: true,
+                licenseBody: license.licenseBody || '',
+              };
+            }
+            if (useTemplate) {
+              return {
+                ...license,
+                isCustom: false,
+                licenseBody: '',
+                copyrights: license.copyrights.length ? license.copyrights : [createEmptyCopyright()],
+              };
+            }
             return {
               ...license,
               isCustom: true,
               licenseBody: license.licenseBody || '',
             };
-          }
-          if (useTemplate) {
-            return {
-              ...license,
-              isCustom: false,
-              licenseBody: '',
-              copyrights: license.copyrights.length ? license.copyrights : [createEmptyCopyright()],
-            };
-          }
-          return {
-            ...license,
-            isCustom: true,
-            licenseBody: license.licenseBody || '',
-          };
-        }),
-      }));
+          }),
+        };
+      });
+    },
+    [notifyUserEdit, setPackageForm],
+  );
+
+  const addLicense = useCallback(() => {
+    notifyUserEdit();
+    setPackageForm((prev) => ({
+      ...prev,
+      licenses: [...(prev.licenses.length ? prev.licenses : [createEmptyLicense()]), createEmptyLicense()],
+    }));
+  }, [notifyUserEdit, setPackageForm]);
+
+  const removeLicense = useCallback(
+    (key: string) => {
+      notifyUserEdit();
+      setPackageForm((prev) => {
+        const remaining = prev.licenses.filter((license) => license.key !== key);
+        return {
+          ...prev,
+          licenses: remaining.length ? remaining : [createEmptyLicense()],
+        };
+      });
     },
     [notifyUserEdit, setPackageForm],
   );
@@ -127,18 +159,52 @@ export default function useRegisterInstallerLicenseHandlers({
   const updateCopyright = useCallback(
     (licenseKey: string, copyrightKey: string, field: string, value: string) => {
       notifyUserEdit();
+      setPackageForm((prev) => {
+        const baseList = prev.licenses.length ? prev.licenses : [{ ...createEmptyLicense(), key: licenseKey }];
+        return {
+          ...prev,
+          licenses: baseList.map((license) =>
+            license.key === licenseKey
+              ? {
+                  ...license,
+                  copyrights: (license.copyrights.length
+                    ? license.copyrights
+                    : [{ ...createEmptyCopyright(), key: copyrightKey }]
+                  ).map((c) => (c.key === copyrightKey ? { ...c, [field]: value } : c)),
+                }
+              : license,
+          ),
+        };
+      });
+    },
+    [notifyUserEdit, setPackageForm],
+  );
+
+  const addCopyright = useCallback(
+    (licenseKey: string) => {
+      notifyUserEdit();
       setPackageForm((prev) => ({
         ...prev,
-        licenses: (prev.licenses.length ? prev.licenses : [createEmptyLicense()]).map((license) =>
+        licenses: prev.licenses.map((license) =>
           license.key === licenseKey
-            ? {
-                ...license,
-                copyrights: (license.copyrights.length ? license.copyrights : [createEmptyCopyright()]).map((c) =>
-                  c.key === copyrightKey ? { ...c, [field]: value } : c,
-                ),
-              }
+            ? { ...license, copyrights: [...license.copyrights, createEmptyCopyright()] }
             : license,
         ),
+      }));
+    },
+    [notifyUserEdit, setPackageForm],
+  );
+
+  const removeCopyright = useCallback(
+    (licenseKey: string, copyrightKey: string) => {
+      notifyUserEdit();
+      setPackageForm((prev) => ({
+        ...prev,
+        licenses: prev.licenses.map((license) => {
+          if (license.key !== licenseKey) return license;
+          const remaining = license.copyrights.filter((c) => c.key !== copyrightKey);
+          return { ...license, copyrights: remaining.length ? remaining : [createEmptyCopyright()] };
+        }),
       }));
     },
     [notifyUserEdit, setPackageForm],
@@ -148,6 +214,14 @@ export default function useRegisterInstallerLicenseHandlers({
     (field: string, value: string) => {
       notifyUserEdit();
       setPackageForm((prev) => ({ ...prev, installer: { ...prev.installer, [field]: value } }));
+    },
+    [notifyUserEdit, setPackageForm],
+  );
+
+  const updateInstallerFields = useCallback(
+    (patch: Partial<Pick<RegisterPackageForm['installer'], 'githubOwner' | 'githubRepo' | 'githubPattern'>>) => {
+      notifyUserEdit();
+      setPackageForm((prev) => ({ ...prev, installer: { ...prev.installer, ...patch } }));
     },
     [notifyUserEdit, setPackageForm],
   );
@@ -227,6 +301,9 @@ export default function useRegisterInstallerLicenseHandlers({
   const reorderSteps = useCallback(
     (type: RegisterStepType, from: number, to: number) => {
       if (from === to || from < 0 || typeof to !== 'number' || to < 0) return;
+      let effectiveTo = to;
+      if (from < to) effectiveTo -= 1;
+      if (from === effectiveTo) return;
       notifyUserEdit();
       setPackageForm((prev) => {
         const keyName = type === 'install' ? 'installSteps' : 'uninstallSteps';
@@ -234,10 +311,7 @@ export default function useRegisterInstallerLicenseHandlers({
         if (from >= list.length) return prev;
         const nextList = [...list];
         const [item] = nextList.splice(from, 1);
-        let insertIndex = Math.max(0, Math.min(to, list.length));
-        // 同一配列内の再挿入なので、下方向移動時は index を 1 つ補正する。
-        if (from < to) insertIndex -= 1;
-        insertIndex = Math.max(0, Math.min(insertIndex, nextList.length));
+        const insertIndex = Math.max(0, Math.min(effectiveTo, nextList.length));
         nextList.splice(insertIndex, 0, item);
         return {
           ...prev,
@@ -255,8 +329,13 @@ export default function useRegisterInstallerLicenseHandlers({
     updatePackageField,
     updateLicenseField,
     toggleLicenseTemplate,
+    addLicense,
+    removeLicense,
     updateCopyright,
+    addCopyright,
+    removeCopyright,
     updateInstallerField,
+    updateInstallerFields,
     addInstallStep,
     updateInstallStep,
     removeInstallStep,

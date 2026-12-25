@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as z from 'zod';
 import { safeLog } from '../../model/helpers';
 import type { SetupConfig } from '../../model/types';
+import { loadSetupConfig } from '@/utils/catalogClient';
 
-const SETUP_REMOTE_URL = import.meta.env.VITE_SETUP_REMOTE;
-const setupConfigResponseSchema = z.object({
-  corePackageId: z.string().trim().min(1),
-  requiredPluginIds: z.array(z.string().trim().min(1)).min(1),
-});
+// 参照を安定させ setupConfig 未取得時に毎レンダー新しい配列を作らないようにする
+const EMPTY_REQUIRED_PLUGIN_IDS: string[] = [];
 
 export default function useInitSetupConfig() {
   const { t } = useTranslation('initSetup');
@@ -19,21 +16,15 @@ export default function useInitSetupConfig() {
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch(SETUP_REMOTE_URL, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const raw = await response.json();
-        const parsed = setupConfigResponseSchema.safeParse(raw);
-        if (!parsed.success) {
-          throw new Error('invalid payload');
-        }
-        const { corePackageId, requiredPluginIds } = parsed.data;
+        const { corePackageId, requiredPluginIds } = await loadSetupConfig({ timeoutMs: 10000 });
         if (cancelled) return;
         setSetupConfig({ corePackageId, requiredPluginIds });
         setSetupError('');
       } catch (fetchError) {
         if (!cancelled) {
+          const detail = fetchError instanceof Error ? fetchError.message : String(fetchError);
           setSetupConfig(null);
-          setSetupError(t('errors.networkRequired'));
+          setSetupError(`${t('errors.networkRequired')}${detail ? ` (${detail})` : ''}`);
         }
         await safeLog('[init-window] setup config load failed', fetchError);
       }
@@ -43,7 +34,7 @@ export default function useInitSetupConfig() {
     };
   }, [t]);
 
-  const requiredPluginIds = setupConfig?.requiredPluginIds ?? [];
+  const requiredPluginIds = setupConfig?.requiredPluginIds ?? EMPTY_REQUIRED_PLUGIN_IDS;
   const corePackageId = setupConfig?.corePackageId ?? '';
 
   return {

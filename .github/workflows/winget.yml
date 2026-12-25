@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: vedantmgoyal9/winget-releaser@main
         with:
-          identifier: Neosku.AviUtl2-Catalog
+          identifier: kanade-ak.AviUtl2-Catalog
           installers-regex: '\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}
           release-tag: ${{ inputs.tag_name || github.event.release.tag_name }}

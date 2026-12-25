@@ -5,9 +5,12 @@
   },
   "sections": {
     "app": "應用設定",
+    "catalogSource": "目錄資料",
     "developer": "維護者",
     "dataManagement": "資料管理",
-    "appInfo": "應用資訊"
+    "appInfo": "應用資訊",
+    "environments": "AviUtl2 環境",
+    "sidebar": "側邊欄顯示"
   },
   "app": {
     "aviutl2Root": {
@@ -23,7 +26,9 @@
     "portableMode": {
       "title": "可攜模式",
       "recommendedOff": "建議：關閉",
-      "description": "將外掛與腳本儲存在 aviutl2.exe 旁邊的 data 資料夾。"
+      "description": "將外掛與腳本儲存在 aviutl2.exe 旁邊的 data 資料夾。",
+      "mismatchWarning": "偵測到 AviUtl2 資料夾內存在 data 資料夾，AviUtl2 本體將以可攜模式執行。維持標準模式會導致安裝與偵測路徑不一致。",
+      "switchToPortable": "開啟可攜模式"
     },
     "theme": {
       "title": "深色模式"
@@ -43,7 +48,52 @@
       "dialogTitle": "選擇本機檔案"
     }
   },
+  "catalogSource": {
+    "current": "目前來源",
+    "cache": "正在使用快取（最後取得：{{date}}）",
+    "unknownDate": "未知",
+    "kind": {
+      "label": "目錄類型",
+      "official": "官方 GitHub 儲存庫",
+      "github": "自訂 GitHub 儲存庫",
+      "local": "本機 index.json"
+    },
+    "repository": { "label": "儲存庫 (owner/repository)" },
+    "ref": { "label": "分支或標籤" },
+    "official": { "description": "使用官方 V1 index.json 與 setup.json。" },
+    "local": {
+      "label": "本機 index.json",
+      "description": "同一資料夾中也需要有效的 setup.json。本機來源不支援 UpdateChecker 更新檢查。",
+      "dialogTitle": "選擇本機 index.json"
+    },
+    "trust": {
+      "title": "信任此自訂目錄嗎？",
+      "message": "將套用 {{source}}。套件下載網址以及安裝和解除安裝命令也將遵循此目錄。散佈來源限制仍然有效。是否繼續？",
+      "description": "請僅指定可信的 V1 目錄。套用前會要求確認。"
+    },
+    "busy": "套件操作期間無法變更目錄來源。",
+    "actions": {
+      "working": "正在檢查…",
+      "test": "測試連線",
+      "apply": "驗證並套用",
+      "applyValidated": "套用已驗證內容",
+      "useOfficial": "恢復官方來源"
+    },
+    "status": {
+      "validated": "已驗證 {{count}} 個套件和 setup.json。",
+      "applied": "已切換至包含 {{count}} 個套件的目錄。"
+    },
+    "errors": {
+      "loadFailed": "無法讀取目錄來源設定。",
+      "validationFailed": "目錄驗證失敗。",
+      "applyFailed": "無法套用目錄來源。",
+      "rollbackFailed": "無法還原先前的設定。現在顯示已儲存的新來源。請重新載入目錄。",
+      "revalidate": "AviUtl2 環境已變更。請重新測試連線。",
+      "setupMissing": "setup.json 參照的套件不在目錄中：{{ids}}"
+    }
+  },
   "dataManagement": {
+    "legacySource": "舊格式 / 無來源資訊",
     "packages": "匯出 / 匯入套件清單",
     "export": "匯出",
     "import": "匯入",
@@ -65,6 +115,7 @@
     },
     "messages": {
       "exportSaved": "匯出檔已儲存。",
+      "importPlan": "安裝 {{install}} 個、移除 {{remove}} 個、未知 {{unknown}} 個、目前來源未提供的版本指定 {{versionMismatches}} 個。\n輸入來源：{{source}}\n目前來源：{{currentSource}}\n要繼續嗎？",
       "importConfirm": "將依匯入檔安裝或移除套件。\n要繼續嗎？"
     },
     "summary": {
@@ -79,14 +130,28 @@
     "errors": {
       "exportFailed": "匯出失敗。請檢查權限與目標位置。",
       "importFailed": "匯入失敗。",
+      "versionUnavailable": "指定版本 {{version}} 不是目前目錄的最新版本，無法安全安裝。",
       "invalidImportFormat": "匯入檔格式無效。",
       "invalidJson": "無法解析匯入檔中的 JSON。",
       "emptyImport": "匯入檔為空。",
       "catalogMissing": "目錄資料尚未載入。"
     }
   },
+  "orphans": {
+    "title": "目錄中不存在的安裝項",
+    "description": "這些安裝記錄不在目前目錄中。刪除記錄不會刪除檔案。",
+    "version": "記錄版本",
+    "source": "安裝來源",
+    "unknownVersion": "未知",
+    "removeRecord": "刪除記錄",
+    "confirm": "要刪除 {{id}} 的安裝記錄嗎？不會刪除檔案。"
+  },
   "appInfo": {
     "version": "版本",
+    "checkUpdates": "檢查更新",
+    "checking": "正在檢查…",
+    "upToDate": "已是最新版本",
+    "checkFailed": "無法檢查更新",
     "license": "授權",
     "licenseBody": "本軟體依 MIT 授權提供。完整內容請參閱 LICENSE.txt。"
   },
@@ -102,5 +167,393 @@
     "catalogReloadFailed": "重新載入目錄失敗。",
     "languageApplyFailed": "設定已儲存，但顯示語言無法立即套用。",
     "saveFailed": "儲存設定失敗。請檢查權限與路徑。"
+  },
+  "extension": {
+    "packageList": {
+      "title": "套件列表",
+      "description": "切換套件列表卡片的版面與快捷操作顯示。",
+      "useClassicCard": {
+        "title": "恢復原版目錄卡片顯示",
+        "description": "啟用後將停用收藏功能、卡片選單（⋮）與點擊作者名稱篩選，恢復將類型徽章顯示於縮圖右上角的原版目錄卡片版面。"
+      },
+      "showSearchOperatorSuggestions": {
+        "title": "顯示搜尋運算子候選",
+        "description": "聚焦搜尋列時，顯示 author:、tag: 等搜尋運算子與值候選彈窗。即使關閉，仍可手動輸入搜尋運算子進行搜尋。"
+      }
+    },
+    "register": {
+      "title": "套件註冊頁面",
+      "description": "調整套件註冊頁面的輸入 UI 與送出前預覽顯示設定。",
+      "showPendingPreviewInHome": {
+        "title": "在套件列表頂部顯示待送出預覽",
+        "description": "將待送出列表中的套件以實際卡片形式顯示在套件列表頂部。點擊卡片即可預覽實際詳情頁。"
+      },
+      "tagSuggestionsPosition": {
+        "title": "標籤候選顯示位置",
+        "description": "切換現有標籤候選顯示在輸入框上方還是下方。如果與輸入法候選視窗重疊，建議選擇「上方」。",
+        "top": "上方",
+        "bottom": "下方"
+      },
+      "targetAuthors": {
+        "title": "指定作者 / 登錄者",
+        "description": "搜尋並指定要在套件註冊頁面套件列表中優先顯示或篩選的作者/登錄者名稱（可多選，按 Enter 也可直接新增自訂名稱）。",
+        "searchPlaceholder": "搜尋作者/登錄者名稱（按 Enter 新增）...",
+        "candidatesLabel": "作者 / 登錄者候選",
+        "matchedCount": "「{{query}}」符合：{{matched}} / {{total}} 項",
+        "showingPopular": "套件數量前 {{shown}} / 共 {{total}} 位",
+        "showingAll": "全部 {{total}} 位（依套件數量排序）",
+        "showAll": "顯示全部 ({{total}})",
+        "collapse": "收合",
+        "clearSearch": "清除篩選",
+        "clearAll": "清除指定",
+        "removeAria": "移除 {{author}}",
+        "noMatches": "沒有符合「{{query}}」的作者或登錄者候選（可按 Enter 直接新增）"
+      },
+      "showOtherPackages": {
+        "title": "在列表中顯示其他套件",
+        "description": "指定作者 / 登錄者時，是否也在下方顯示其他作者的套件。開啟時會將指定作者的套件置頂顯示，關閉時僅顯示指定作者 / 登錄者的套件。"
+      }
+    },
+    "download": {
+      "title": "下載限制",
+      "description": "選擇允許下載的來源。GitHub 始終允許。",
+      "allowAviutlRoom": {
+        "title": "AviUtl2 小屋（本體）",
+        "description": "允許從 AviUtl2 小屋（spring-fragrance.mints.ne.jp）下載。"
+      },
+      "allowDirectUrl": {
+        "title": "其他直接 URL",
+        "description": "允許從 AviUtl2 小屋、GitHub、Google 雲端硬碟與 BOOTH 以外的直接 URL 下載。"
+      },
+      "allowGoogleDrive": {
+        "title": "Google 雲端硬碟",
+        "description": "允許透過 Google 雲端硬碟下載。"
+      },
+      "allowBooth": {
+        "title": "BOOTH",
+        "description": "允許透過 BOOTH 下載。"
+      },
+      "hideRestrictedPackages": {
+        "title": "隱藏受下載限制的套件",
+        "description": "在套件列表與更新中心隱藏來自已停用下載來源的套件。"
+      },
+      "confirmDeepLinkInstall": {
+        "title": "透過深層連結自動安裝前進行確認",
+        "description": "在執行外部連結（?install=true）要求的套件安裝前顯示確認對話方塊。"
+      },
+      "maxDownloadSize": {
+        "title": "下載檔案大小限制",
+        "description": "以 MB 為單位限制每個下載檔案的大小。（範圍：{{min}}–{{max}} MB，預設：{{defaultMb}} MB）",
+        "save": "儲存",
+        "invalidRange": "請輸入 {{min}} 到 {{max}} MB 之間的整數。"
+      },
+      "maxExtractSize": {
+        "title": "壓縮檔實際解壓大小上限（ZIP / 7z）",
+        "description": "設定解壓縮 ZIP 或 7z SFX 時的總解壓大小上限（單位：MB）。若大容量套件解壓失敗，請調高此數值。（範圍：{{min}}–{{max}} MB，預設：{{defaultMb}} MB）",
+        "save": "儲存",
+        "reset": "恢復預設",
+        "currentHint": "目前上限：{{mb}} MB（約 {{gb}}）",
+        "invalidRange": "請輸入 {{min}} 到 {{max}} 之間的整數（MB）。"
+      }
+    },
+    "block": {
+      "title": "隱藏",
+      "description": "從列表與更新中心隱藏已封鎖作者的套件以及個別隱藏的套件。",
+      "blockedAuthors": "已封鎖的作者",
+      "blockedPackages": "已隱藏的套件",
+      "noBlockedAuthors": "沒有已封鎖的作者",
+      "noBlockedPackages": "沒有已隱藏的套件",
+      "unblock": "解除"
+    },
+    "history": {
+      "title": "安裝歷史",
+      "description": "安裝、更新、回復、刪除的歷史。歷史紀錄會保存 10 天，並從較舊日期起自動刪除。有備份時可以回復到上一版本。",
+      "empty": "沒有安裝歷史",
+      "clear": "清除歷史",
+      "clearWithBackupsConfirm": "這將清除安裝歷史並刪除 {{count}} 個關聯的覆寫備份。是否繼續？",
+      "rollback": "回復到 {{version}}",
+      "rollbackBusy": "正在回復…",
+      "action": {
+        "install": "安裝",
+        "update": "更新",
+        "rollback": "回復",
+        "uninstall": "刪除",
+        "launch": "啟動"
+      },
+      "status": {
+        "failed": "失敗"
+      },
+      "errors": {
+        "packageMissing": "目錄中找不到此套件，無法回復。",
+        "installerMissing": "找不到安裝程式資訊，無法回復。",
+        "rollbackFailed": "回復失敗: {{detail}}"
+      },
+      "tabs": {
+        "install": "安裝",
+        "update": "更新",
+        "other": "刪除·回復"
+      },
+      "session": {
+        "launch": "啟動 {{name}}",
+        "launchUnnamed": "啟動 AviUtl2"
+      },
+      "backup": {
+        "description": "管理備份模式期間安裝與更新的項目。",
+        "uninstall": "解除安裝",
+        "uninstallBusy": "正在解除安裝…",
+        "restore": "還原",
+        "restoreBusy": "還原中…",
+        "errors": {
+          "uninstallFailed": "解除安裝失敗：{{detail}}",
+          "restoreFailed": "還原失敗：{{detail}}",
+          "packageMissing": "目錄中找不到該套件，無法操作。"
+        }
+      },
+      "environmentLabel": "{{name}} 的歷史"
+    },
+    "customShortcuts": {
+      "title": "自訂捷徑",
+      "description": "可以新增顯示於側邊欄「自訂捷徑」中的專屬捷徑。",
+      "empty": "尚未新增捷徑",
+      "nameLabel": "名稱",
+      "namePlaceholder": "例：開啟官方網站",
+      "keyLabel": "快速鍵",
+      "keyPlaceholder": "點擊輸入",
+      "keyRecording": "請按下按鍵…",
+      "keyClear": "清除",
+      "keyHint": "請輸入包含 Ctrl、Alt 或 Shift 中至少一個的組合鍵",
+      "actionLabel": "動作",
+      "actionType": {
+        "url": "在瀏覽器中開啟 URL",
+        "launch": "啟動應用程式",
+        "openPath": "開啟檔案或資料夾",
+        "customLaunch": "新增自訂啟動"
+      },
+      "actionValue": {
+        "url": {
+          "label": "URL",
+          "placeholder": "https://example.com"
+        },
+        "launch": {
+          "label": "執行檔",
+          "placeholder": "C:\\Program Files\\App\\app.exe"
+        },
+        "openPath": {
+          "label": "路徑",
+          "placeholder": "C:\\Users\\...\\file.txt"
+        },
+        "customLaunch": {
+          "label": "工作區",
+          "placeholder": "選擇工作區"
+        }
+      },
+      "actionArgsLabel": "參數（選填）",
+      "actionArgsPlaceholder": "例：--fullscreen \"C:\\path\\to\\file\"",
+      "workingDirLabel": "工作目錄（選填）",
+      "workingDirPlaceholder": "留空時使用 Windows 預設工作目錄",
+      "browse": "瀏覽",
+      "iconLabel": "圖示",
+      "iconPresetLabel": "從預設中選擇",
+      "iconPngSelect": "選擇 PNG 圖片",
+      "iconPngChange": "更換 PNG 圖片",
+      "iconPngPath": "PNG：{{path}}",
+      "add": "新增",
+      "delete": "刪除",
+      "errors": {
+        "nameRequired": "請輸入名稱",
+        "actionValueRequired": "請輸入 URL 或路徑",
+        "modifierRequired": "請包含 Ctrl、Alt 或 Shift 中至少一個",
+        "pngOnly": "請選擇 PNG 圖片",
+        "invalid": "無法新增捷徑",
+        "duplicateKey": "{{key}} 已被「{{name}}」使用",
+        "workspaceRequired": "請選擇工作區"
+      },
+      "other": "其他",
+      "iconPicker": {
+        "title": "選擇圖示",
+        "searchPlaceholder": "依圖示名稱搜尋…",
+        "count": "{{shown}} / {{total}} 個",
+        "empty": "沒有符合的圖示"
+      },
+      "editTitle": "編輯捷徑",
+      "update": "更新",
+      "cancel": "取消",
+      "browseFile": "檔案",
+      "browseFolder": "資料夾",
+      "workspaceEmpty": "請先在「自訂啟動」頁面建立工作區"
+    },
+    "builtinShortcuts": {
+      "title": "現有快速鍵",
+      "description": "可以變更主選單與捷徑等現有項目的鍵盤快速鍵。",
+      "reset": "恢復預設",
+      "remove": "刪除",
+      "disabled": "未設定"
+    },
+    "sidebarOrder": {
+      "title": "側邊欄排序",
+      "description": "可以透過拖放重新排列主選單、捷徑與自訂捷徑中的項目。",
+      "reset": "恢復預設順序",
+      "empty": "沒有顯示中的項目"
+    },
+    "backup": {
+      "title": "備份",
+      "description": "更新前先備份檔案，之後可以還原成原本的檔案。",
+      "mode": {
+        "title": "備份模式",
+        "description": "啟用後，更新前會將要覆寫的目標檔案移至備份資料夾，並可從歷史頁面還原。安裝與更新的項目也會在歷史頁面中管理。"
+      },
+      "dir": {
+        "title": "備份資料夾",
+        "description": "留空時使用 AviUtl2 data 資料夾中的 .backup 資料夾。",
+        "placeholder": "例如: C:\\AviUtl2\\data\\.backup",
+        "dialogTitle": "選擇備份資料夾",
+        "save": "儲存",
+        "reset": "恢復預設",
+        "defaultPath": "預設資料夾："
+      }
+    }
+  },
+  "environments": {
+    "description": "可以註冊並切換多個 AviUtl2 環境（安裝位置）。切換後，外掛·腳本的安裝目標與偵測結果會切換為該環境。",
+    "active": "使用中",
+    "portableBadge": "可攜",
+    "use": "使用",
+    "edit": "編輯",
+    "delete": "刪除",
+    "cancel": "取消",
+    "save": "更新",
+    "add": "新增",
+    "addTitle": "新增環境",
+    "editTitle": "編輯環境",
+    "nameLabel": "顯示名稱",
+    "namePlaceholder": "例: 可攜版 / 測試用（留空則使用資料夾名稱）",
+    "rootLabel": "AviUtl2 資料夾",
+    "rootPlaceholder": "包含 aviutl2.exe 的資料夾",
+    "rootDialogTitle": "AviUtl2 根資料夾",
+    "portableLabel": "可攜模式（將 data 資料夾放在 AviUtl2 資料夾內）",
+    "rootRequired": "請選擇 AviUtl2 資料夾。",
+    "activeCannotRemove": "無法刪除使用中的環境。請先切換到其他環境。",
+    "empty": "沒有已註冊的環境",
+    "messages": {
+      "switched": "已切換到 {{name}}。",
+      "added": "已新增環境。",
+      "updated": "已更新環境。",
+      "removed": "已刪除環境。"
+    }
+  },
+  "sidebar": {
+    "description": "可選擇在左側主選單與捷徑中顯示的項目。關閉的項目將不會顯示於側邊欄，其鍵盤快速鍵也會停用。"
+  },
+  "extensionsPage": {
+    "title": "擴充功能",
+    "description": "管理 AviUtl2 環境、備份、側邊欄排序、自訂捷徑、快速鍵變更、套件列表、套件註冊頁面、目錄資料、下載限制與隱藏（封鎖）設定。"
+  },
+  "historyPage": {
+    "title": "歷史",
+    "description": "可以查看安裝、更新、回復、刪除的歷史記錄。如果有備份，可以還原到上一個版本。"
+  },
+  "customLaunch": {
+    "title": "自訂啟動",
+    "description": "將應用程式或 URL 批次啟動並排列到螢幕區域中。",
+    "openConfig": "設定區域",
+    "loading": "載入中…",
+    "reload": "重新載入",
+    "save": "儲存",
+    "launch": "啟動",
+    "delete": "刪除",
+    "primary": "主螢幕",
+    "zoneDefaultPrefix": "區域",
+    "monitors": {
+      "title": "螢幕"
+    },
+    "zones": {
+      "title": "區域（{{count}}）",
+      "empty": "尚未建立區域。請點擊「設定區域」，在各螢幕上拖曳建立區域。"
+    },
+    "workspaces": {
+      "title": "工作區（{{count}}）",
+      "add": "新增工作區",
+      "empty": "工作區是「要啟動的應用程式/URL」與「目標區域」的組合。設定全域快速鍵後可在其他應用程式中直接啟動。"
+    },
+    "workspace": {
+      "defaultName": "工作區 {{index}}",
+      "namePlaceholder": "工作區名稱",
+      "hotkeyPlaceholder": "快速鍵 例: Ctrl+Alt+1",
+      "noHotkey": "無快速鍵",
+      "unsaved": "未儲存",
+      "registered": "已註冊",
+      "registerFailed": "註冊失敗",
+      "emptyItems": "沒有項目。請點擊「新增項目」加入應用程式或 URL。",
+      "addItem": "新增項目"
+    },
+    "item": {
+      "typeLabel": "類型",
+      "typeApp": "應用程式",
+      "typeUrl": "URL / 瀏覽器",
+      "zoneLabel": "目標區域",
+      "zoneUnselected": "未選擇區域",
+      "testLaunch": "測試啟動",
+      "displayName": "顯示名稱",
+      "displayNamePlaceholder": "（選填）例: 小算盤 / AviUtl2",
+      "urlDisplayNamePlaceholder": "（選填）例: 文件 / YouTube",
+      "processName": "處理程序名稱",
+      "appPath": "執行檔",
+      "args": "參數",
+      "workingDir": "工作目錄",
+      "workingDirPlaceholder": "（選填）",
+      "browser": "瀏覽器",
+      "browserDefault": "預設瀏覽器",
+      "appWindow": "--app 視窗（無分頁・僅限 Chromium）",
+      "skipWindowPlacement": "略過視窗配置（適用於主控台或背景應用程式）",
+      "zoneNotRequired": "不配置（不需區域）"
+    },
+    "overlay": {
+      "title": "設定模式",
+      "create": "拖曳建立區域",
+      "move": "選取並拖曳移動",
+      "resize": "拖曳右下角控制點調整大小",
+      "delete": "Delete 刪除",
+      "finish": "完成 (Esc)",
+      "resizeTitle": "拖曳調整大小",
+      "newZone": "新區域",
+      "monitorFallback": "螢幕 {{index}}"
+    },
+    "messages": {
+      "saved": "已儲存「{{name}}」",
+      "deleted": "已刪除「{{name}}」",
+      "launching": "正在啟動「{{name}}」…",
+      "testLaunching": "正在執行測試啟動…"
+    },
+    "picker": {
+      "openButton": "從執行中的應用程式新增",
+      "title": "選擇執行中的應用程式",
+      "searchPlaceholder": "依視窗標題、exe 名稱或路徑搜尋…",
+      "createZone": "將目前視窗位置建立為新區域並指派",
+      "empty": "找不到可選擇的視窗",
+      "pathUnavailable": "無法取得路徑（可能需要系統管理員權限）",
+      "uwpApp": "UWP / Store 應用程式",
+      "uwpWarning": "UWP 主機（可能無法直接重新啟動）",
+      "cancel": "取消",
+      "add": "新增",
+      "addCount": "新增 {{count}} 項",
+      "selectAll": "全選",
+      "deselectAll": "取消全選",
+      "selectedCount": "已選取 {{count}} 項",
+      "clearSelection": "清除選取",
+      "added": "已新增「{{name}}」（請記得儲存工作區）",
+      "addedWithZone": "已新增「{{name}}」與目前視窗位置區域（請記得儲存工作區）",
+      "addedMany": "已新增 {{count}} 個應用程式（請記得儲存工作區）",
+      "addedManyWithZone": "已新增 {{count}} 個應用程式與目前視窗位置區域（請記得儲存工作區）"
+    },
+    "installedPicker": {
+      "openButton": "從已安裝的應用程式新增",
+      "title": "選擇已安裝的應用程式",
+      "searchPlaceholder": "依應用程式名稱、處理程序名稱或路徑搜尋…",
+      "filterAll": "全部",
+      "filterPackaged": "UWP / Store",
+      "filterDesktop": "桌面應用程式",
+      "count": "{{shown}} / {{total}} 項",
+      "empty": "找不到符合的應用程式"
+    }
   }
 }

@@ -494,6 +494,12 @@ LangString DesktopShortcutName ${LANG_KOREAN}      "AviUtl2 카탈로그"
 LangString DesktopShortcutName ${LANG_SIMPCHINESE} "AviUtl2 目录"
 LangString DesktopShortcutName ${LANG_TRADCHINESE} "AviUtl2 目錄"
 
+LangString LegacyUninstallFailed ${LANG_JAPANESE}    "旧版の削除に失敗したため、インストールを中止しました。"
+LangString LegacyUninstallFailed ${LANG_ENGLISH}     "Installation was aborted because the previous version could not be uninstalled."
+LangString LegacyUninstallFailed ${LANG_KOREAN}      "이전 버전을 제거하지 못해 설치가 중단되었습니다."
+LangString LegacyUninstallFailed ${LANG_SIMPCHINESE} "由于无法卸载旧版本，安装已中止。"
+LangString LegacyUninstallFailed ${LANG_TRADCHINESE} "由於無法解除安裝舊版本，安裝已中止。"
+
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode
   ${IfNot} ${Errors}
@@ -953,6 +959,18 @@ Function UninstallLegacyInstall
     Return
   ${EndIf}
 
+  ; インストール先フォルダが既に手動削除されている場合は残存レジストリのみ掃除して続行する
+  ${IfNot} ${FileExists} "$LegacyInstallDir\${MAINBINARYNAME}.exe"
+  ${AndIfNot} ${FileExists} "$LegacyInstallDir\uninstall.exe"
+    DetailPrint "Cleaning up stale legacy registry entries for: $LegacyInstallDir"
+    DeleteRegKey HKCU "${LEGACY_UNINSTKEY}"
+    DeleteRegKey HKCU "${LEGACY_INSTALLDIR_REGKEY}"
+    DeleteRegKey /ifempty HKCU "Software\${LEGACY_MANUFACTURER}"
+    StrCpy $LegacyInstallDir ""
+    StrCpy $LegacyUninstallString ""
+    Return
+  ${EndIf}
+
   DetailPrint "Removing legacy installation from: $LegacyInstallDir"
 
   ; Run a temporary copy of the legacy uninstaller. This preserves the
@@ -965,8 +983,8 @@ Function UninstallLegacyInstall
 
   ${If} ${Errors}
     ; Fall back to the registry command if we could not stage a temp copy.
-    StrCpy $R1 $LegacyUninstallString
-    StrCpy $R1 "$R1 /S"
+    ; Append _?= so the uninstaller runs synchronously and ExecWait waits for completion.
+    StrCpy $R1 '$LegacyUninstallString /S _?=$LegacyInstallDir'
   ${Else}
     ; _?= must be the last argument so the copied uninstaller runs directly
     ; against the legacy install directory instead of spawning yet another
@@ -982,7 +1000,7 @@ Function UninstallLegacyInstall
   ; the process reports an error or the legacy main binary still remains.
   ${If} $0 <> 0
   ${OrIf} ${FileExists} "$LegacyInstallDir\${MAINBINARYNAME}.exe"
-    MessageBox MB_ICONEXCLAMATION "旧版の削除に失敗したため、インストールを中止しました。"
+    MessageBox MB_ICONEXCLAMATION "$(LegacyUninstallFailed)"
     Abort
   ${EndIf}
 

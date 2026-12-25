@@ -126,7 +126,7 @@ export const LINK_SECTIONS: readonly LinkSection[] = [
         id: 'catalog-github-app',
         titleKey: 'entries.catalog-github-app.title',
         descriptionKey: 'entries.catalog-github-app.description',
-        href: 'https://github.com/Neosku/aviutl2-catalog',
+        href: 'https://github.com/kanade-ak/aviutl2-catalog',
         icon: SiGithub,
       },
       {

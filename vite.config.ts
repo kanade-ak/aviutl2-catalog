@@ -2,11 +2,25 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+function localPathFromUrl(relativePath: string): string {
+  return decodeURIComponent(new URL(relativePath, import.meta.url).pathname).replace(/^\/([A-Za-z]:\/)/, '$1');
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      '@': new URL('./src', import.meta.url).pathname,
+      '@': localPathFromUrl('./src'),
+    },
+  },
+  build: {
+    chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      input: {
+        main: localPathFromUrl('./index.html'),
+        iconPicker: localPathFromUrl('./icon-picker.html'),
+        zoneOverlay: localPathFromUrl('./zone-overlay.html'),
+      },
     },
   },
   server: {

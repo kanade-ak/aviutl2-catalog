@@ -29,6 +29,9 @@
     "updateFailed": "업데이트 실패\n\n{{detail}}",
     "pauseSaveFailed": "일시 중지된 업데이트 설정을 저장하지 못했습니다\n\n{{detail}}"
   },
+  "runtime": {
+    "error": "오류"
+  },
   "changelog": {
     "loading": "변경 기록을 불러오는 중...",
     "empty": "표시할 변경 기록이 없습니다.",

@@ -24,7 +24,10 @@
     "deleteDraftAria": "刪除 {{id}} 的暫存草稿",
     "noDrafts": "沒有待處理的套件。",
     "searchPlaceholder": "搜尋套件...",
-    "unknownAuthor": "未知作者"
+    "unknownAuthor": "未知作者",
+    "targetOnlyBadge": "僅指定作者",
+    "targetPackagesHeading": "指定的作者 / 登錄者 ({{count}}項)",
+    "otherPackagesHeading": "其他套件 ({{count}}項)"
   },
   "submitBar": {
     "guide": "指南",
@@ -36,6 +39,7 @@
   },
   "preview": {
     "title": "預覽",
+    "openFullPreview": "開啟實際預覽",
     "switchToLight": "切換到淺色模式",
     "switchToDark": "切換到深色模式",
     "fallbackName": "套件名稱",
@@ -92,6 +96,31 @@
     "installerDetectIncomplete": "偵測到的版本缺失或被標記為未知，因此無法將測試視為完成。",
     "installerTestFailed": "安裝測試失敗。\n\n{{detail}}",
     "uninstallerMissingTarget": "找不到移除目標，因此無法完成測試。",
-    "uninstallerTestFailed": "移除測試失敗。\n\n{{detail}}"
+    "uninstallerTestFailed": "移除測試失敗。\n\n{{detail}}",
+    "installerVersionMismatch": "偵測到的版本（{{detected}}）與最新版本（{{expected}}）不一致。",
+    "uninstallerFilesRemaining": "移除測試後，版本追蹤檔案仍殘留在測試資料夾中。",
+    "syncUninstallNoCopySteps": "由於未定義複製步驟（copy），無法產生解除安裝步驟。",
+    "jsonExportFailed": "複製 JSON 失敗：{{detail}}",
+    "submitBlockedOfficialRepo": "安全保護已阻擋向官方儲存庫（{{repo}}）直接提交 PR。",
+    "submitTimeout": "提交請求逾時（{{seconds}} 秒）。",
+    "deriveUninstallDirCopyFromVersions": "已根據最新版本檔案清單補齊目錄複製（{{from}} -> {{to}}）的刪除目標。若有其他安裝檔案，請手動新增。",
+    "deriveUninstallDirCopyManual": "無法為目錄複製（{{from}} -> {{to}}）自動產生刪除路徑，因為其內容會直接複製到目標目錄。請執行 ZIP 解析或手動指定刪除目標檔案。",
+    "packageFileEmpty": "找不到可解析的檔案。",
+    "packageFileUrlRequired": "請輸入要解析的下載 URL。",
+    "packageFileUrlHttps": "請輸入以 https:// 開頭的下載 URL。",
+    "packageFileSelectAtLeastOne": "請至少勾選 1 個要套用的目標檔案。",
+    "packageFileSourceLocal": "本機檔案",
+    "packageFileSourceDirectUrl": "直接 URL",
+    "packageFilePickerTitle": "選擇套件檔案（ZIP / 單一外掛或腳本）",
+    "packageFilePickerFilter": "套件 / 外掛 / 腳本",
+    "packageFilePickerAllFiles": "所有檔案",
+    "packageFileAppliedInstallSteps": "安裝步驟 {{count}} 步",
+    "packageFileAppliedUninstallSteps": "解除安裝步驟 {{count}} 步",
+    "packageFileAppliedVersionFiles": "版本偵測檔案 {{count}} 個（已計算 xxh128）",
+    "packageFileAppliedSummary": "已套用：{{parts}}",
+    "packageFileAppliedNone": "未選擇要套用的項目。",
+    "versionHashRecalcNotFound": "在安裝目錄中找不到目標檔案：{{paths}}",
+    "versionHashRecalcPartial": "已更新 {{count}} 個（未找到：{{paths}}）",
+    "versionHashRecalcFailed": "批次重新計算雜湊失敗：{{detail}}"
   }
 }

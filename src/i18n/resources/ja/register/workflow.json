@@ -24,7 +24,10 @@
     "deleteDraftAria": "{{id}} の一時保存を削除",
     "noDrafts": "送信予定のパッケージはありません",
     "searchPlaceholder": "パッケージを検索...",
-    "unknownAuthor": "作者不明"
+    "unknownAuthor": "作者不明",
+    "targetOnlyBadge": "指定制作者のみ",
+    "targetPackagesHeading": "指定した制作者 / 登録者 ({{count}}件)",
+    "otherPackagesHeading": "その他のパッケージ ({{count}}件)"
   },
   "submitBar": {
     "guide": "説明サイト",
@@ -36,6 +39,7 @@
   },
   "preview": {
     "title": "プレビュー",
+    "openFullPreview": "実際のプレビューを開く",
     "switchToLight": "ライトモードに切り替え",
     "switchToDark": "ダークモードに切り替え",
     "fallbackName": "パッケージ名",
@@ -92,6 +96,31 @@
     "installerDetectIncomplete": "検出バージョンが未検出または 不明 のため、完了として扱えません。",
     "installerTestFailed": "インストーラーテストに失敗しました。\n\n{{detail}}",
     "uninstallerMissingTarget": "削除対象が見つからないため、テストを完了できませんでした。",
-    "uninstallerTestFailed": "削除テストに失敗しました。\n\n{{detail}}"
+    "uninstallerTestFailed": "削除テストに失敗しました。\n\n{{detail}}",
+    "installerVersionMismatch": "検出バージョン ({{detected}}) が最新バージョン ({{expected}}) と一致しません。",
+    "uninstallerFilesRemaining": "削除テスト後もバージョン定義ファイルがテストフォルダ内に残っています。",
+    "syncUninstallNoCopySteps": "コピー手順 (copy) が定義されていないため、削除手順を生成できませんでした。",
+    "jsonExportFailed": "JSON コピーに失敗しました: {{detail}}",
+    "submitBlockedOfficialRepo": "安全ガードにより本家リポジトリ ({{repo}}) への直接 PR 送信は禁止されています。",
+    "submitTimeout": "送信リクエストがタイムアウトしました ({{seconds}}秒)",
+    "deriveUninstallDirCopyFromVersions": "ディレクトリコピー ({{from}} -> {{to}}) の削除対象を最新バージョンのファイル一覧から補完しました。他に配置されるファイルがある場合は手動で追加してください。",
+    "deriveUninstallDirCopyManual": "ディレクトリコピー ({{from}} -> {{to}}) は中身がコピー先直下へ展開されるため削除パスを自動生成できません。ZIP 解析を実行するか削除対象ファイルを直接指定してください。",
+    "packageFileEmpty": "解析対象のファイルが見つかりませんでした。",
+    "packageFileUrlRequired": "解析するダウンロード URL を入力してください。",
+    "packageFileUrlHttps": "https:// で始まるダウンロード URL を入力してください。",
+    "packageFileSelectAtLeastOne": "反映する対象ファイルを 1 件以上チェックしてください。",
+    "packageFileSourceLocal": "ローカルファイル",
+    "packageFileSourceDirectUrl": "直接URL",
+    "packageFilePickerTitle": "パッケージファイルを選択 (ZIP / プラグイン・スクリプト単体)",
+    "packageFilePickerFilter": "パッケージ / プラグイン / スクリプト",
+    "packageFilePickerAllFiles": "すべてのファイル",
+    "packageFileAppliedInstallSteps": "インストール手順 {{count}}ステップ",
+    "packageFileAppliedUninstallSteps": "削除手順 {{count}}ステップ",
+    "packageFileAppliedVersionFiles": "バージョン検出ファイル {{count}}件 (xxh128計算済)",
+    "packageFileAppliedSummary": "反映完了: {{parts}}",
+    "packageFileAppliedNone": "反映項目が選択されていません。",
+    "versionHashRecalcNotFound": "インストール先に対象ファイルが見つかりませんでした: {{paths}}",
+    "versionHashRecalcPartial": "{{count}}件更新しました（未検出: {{paths}}）",
+    "versionHashRecalcFailed": "ハッシュの一括再計算に失敗しました: {{detail}}"
   }
 }

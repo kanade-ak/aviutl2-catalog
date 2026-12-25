@@ -5,6 +5,7 @@ import { changeUiLocale, getCurrentUiLocale, i18n, type SupportedUiLocale } from
 import { DEFAULT_APP_THEME, updateAppSettings } from '@/utils/appSettings';
 import { ipc } from '@/utils/invokeIpc';
 import { getSettings } from '@/utils/settings';
+import { usePortableDataDirCheck } from '@/utils/usePortableDataDirCheck';
 import { fetchWindowLabel, getErrorMessage, safeLog } from '../../model/helpers';
 import type { InitSetupStep, InstalledChoice, PickDirKind } from '../../model/types';
 
@@ -20,6 +21,18 @@ export default function useInitSetupFlow() {
   const [busy, setBusy] = useState(false);
   const [label, setLabel] = useState('');
   const [localeBusy, setLocaleBusy] = useState(false);
+  const activeDetailsRoot = installed === false ? installDir : aviutlRoot;
+  const hasPortableDataDir = usePortableDataDirCheck(activeDetailsRoot);
+
+  const autoEnablePortableIfDetected = useCallback(async (rootPath: string) => {
+    const trimmed = rootPath.trim();
+    if (!trimmed) return;
+    try {
+      if (await ipc.hasAviutl2PortableDataDir({ root: trimmed })) {
+        setPortable(true);
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,6 +44,9 @@ export default function useInitSetupFlow() {
         if (value) {
           setAviutlRoot((prev) => prev || value);
           setInstallDir((prev) => prev || value);
+          if (await ipc.hasAviutl2PortableDataDir({ root: value }).catch(() => false)) {
+            if (!cancelled) setPortable(true);
+          }
         }
       } catch (fetchError) {
         await safeLog('[init-window] default aviutl2 root load failed', fetchError);
@@ -77,13 +93,14 @@ export default function useInitSetupFlow() {
         await safeLog('[init-window] resolve aviutl2 root failed', resolveError);
       }
       try {
-        const updated = await updateAppSettings({
+        await updateAppSettings({
           aviutl2Root: resolved,
           isPortableMode: portableMode,
           theme: DEFAULT_APP_THEME,
           locale: getCurrentUiLocale(i18n),
+          // 完了ボタン (completeInitialSetup) まで未完了フラグを維持し途中失敗時にセットアップがスキップされないようにする
+          initSetupCompleted: false,
         });
-        if (!updated) throw new Error(t('errors.aviutlRootRequired'));
       } catch (updateErrorInner) {
         await safeLog('[init-window] update_settings invoke failed', updateErrorInner);
         throw updateErrorInner;
@@ -115,12 +132,13 @@ export default function useInitSetupFlow() {
         const value = String(path);
         if (kind === 'install') setInstallDir(value);
         else setAviutlRoot(value);
+        await autoEnablePortableIfDetected(value);
         setError('');
       } catch {
         setError(t('errors.pickDirFailed'));
       }
     },
-    [t],
+    [autoEnablePortableIfDetected, t],
   );
 
   const finalizeSetup = useCallback(async () => {
@@ -147,12 +165,13 @@ export default function useInitSetupFlow() {
       }
 
       try {
-        const draftRoot = String((installed === true ? aviutlRoot : installDir) || '').trim();
         const persisted = await getSettings();
+        // 言語変更だけで aviutl2_root を保存すると次回起動時にセットアップがスキップされるため locale と既存の portable 設定だけを保存する
         await updateAppSettings({
-          aviutl2Root: draftRoot || undefined,
+          aviutl2Root: undefined,
           isPortableMode: typeof persisted.is_portable_mode === 'boolean' ? persisted.is_portable_mode : portable,
           locale: nextLocale,
+          initSetupCompleted: false,
         });
       } catch (persistError) {
         await safeLog('[init-window] locale persistence failed', persistError);
@@ -160,7 +179,7 @@ export default function useInitSetupFlow() {
         setLocaleBusy(false);
       }
     },
-    [aviutlRoot, installDir, installed, portable],
+    [portable],
   );
 
   return {
@@ -171,6 +190,7 @@ export default function useInitSetupFlow() {
     setAviutlRoot,
     portable,
     setPortable,
+    portableModeMismatch: hasPortableDataDir && !portable,
     installDir,
     setInstallDir,
     savingInstallDetails,

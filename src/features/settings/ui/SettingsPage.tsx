@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/Alert';
 import useSettingsPage from './hooks/useSettingsPage';
-import { AppInfoSection, AppSettingsSection, DataManagementSection, MaintainerSettingsSection } from './sections';
+import {
+  AppInfoSection,
+  AppSettingsSection,
+  CatalogOrphansSection,
+  DataManagementSection,
+  SidebarSettingsSection,
+} from './sections';
 import { page, text } from '@/components/ui/_styles';
 import { cn } from '@/lib/cn';
 
@@ -20,17 +26,16 @@ export default function SettingsPage() {
     syncBusy,
     syncStatus,
     packageStateEnabled,
+    portableModeMismatch,
     onAviutl2RootChange,
     onLocaleChange,
     onPortableToggle,
     onPackageStateEnabledToggle,
-    onLocalModeToggle,
-    onLocalManifestPathChange,
     onToggleTheme,
     onPickAviutl2Root,
-    onPickLocalManifest,
     onExport,
     onImport,
+    sidebarSection,
   } = useSettingsPage();
   const statusNotice = error
     ? { variant: 'danger' as const, message: error }
@@ -82,6 +87,7 @@ export default function SettingsPage() {
       <AppSettingsSection
         form={form}
         packageStateEnabled={packageStateEnabled}
+        portableModeMismatch={portableModeMismatch}
         onAviutl2RootChange={onAviutl2RootChange}
         onLocaleChange={onLocaleChange}
         onPortableToggle={onPortableToggle}
@@ -89,13 +95,9 @@ export default function SettingsPage() {
         onPickAviutl2Root={onPickAviutl2Root}
         onToggleTheme={onToggleTheme}
       />
-      <MaintainerSettingsSection
-        form={form}
-        onLocalModeToggle={onLocalModeToggle}
-        onLocalManifestPathChange={onLocalManifestPathChange}
-        onPickLocalManifest={onPickLocalManifest}
-      />
+      <SidebarSettingsSection {...sidebarSection} />
       <DataManagementSection syncBusy={syncBusy} syncStatus={syncStatus} onExport={onExport} onImport={onImport} />
+      <CatalogOrphansSection />
       <AppInfoSection appVersion={appVersion} />
     </div>
   );

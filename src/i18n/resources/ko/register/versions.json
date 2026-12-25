@@ -22,6 +22,8 @@
     "hashLabel": "해시 (xxh128)",
     "hashMissing": "미계산",
     "sourceFile": "원본 파일명",
-    "chooseAndHash": "파일 선택 및 해시 계산"
+    "chooseAndHash": "파일 선택 및 해시 계산",
+    "duplicateVersionWarning": "중복된 버전 이름이 있습니다: {{versions}} (제출 전에 중복을 해소해 주세요).",
+    "duplicatePathWarning": "같은 버전 내에 중복된 파일 경로가 있습니다: {{paths}}"
   }
 }

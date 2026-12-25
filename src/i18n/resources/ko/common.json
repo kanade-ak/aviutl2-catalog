@@ -35,6 +35,7 @@
     "preparing": "준비 중...",
     "processing": "처리 중...",
     "done": "완료",
+    "completed": "완료되었습니다",
     "error": "오류가 발생했습니다"
   },
   "installerActions": {
@@ -62,7 +63,11 @@
     "downloadSourceMissing": "다운로드 소스가 지정되지 않았습니다.",
     "installerSourceInvalid": "installer.source 형식이 올바르지 않습니다.",
     "installerInstallStepInvalid": "installer.installSteps[{{index}}] 형식이 올바르지 않습니다.",
-    "installerUninstallStepInvalid": "installer.uninstallSteps[{{index}}] 형식이 올바르지 않습니다."
+    "installerUninstallStepInvalid": "installer.uninstallSteps[{{index}}] 형식이 올바르지 않습니다.",
+    "rollbackBackupMissing": "이전 버전의 백업을 찾을 수 없습니다.",
+    "downloadSourceDisabled": "설정에서 이 배포처의 다운로드가 비활성화되어 있습니다. 사이드바의 \"확장 기능\" 페이지에서 활성화해 주세요.",
+    "installLogWriteFailed": "설치 로그 저장에 실패했습니다: {{detail}}",
+    "installLogClearFailed": "설치 로그 삭제에 실패했습니다: {{detail}}"
   },
   "submit": {
     "successDefault": "전송이 완료되었습니다.",
@@ -98,6 +103,8 @@
     "updating": "업데이트 중...",
     "updateNow": "지금 업데이트",
     "appliedMessage": "업데이트가 적용되었습니다. 앱을 다시 시작해 주세요.",
+    "checkFailed": "업데이트를 확인하지 못했습니다. 네트워크 연결을 확인하고 다시 시도해 주세요.",
+    "unsupported": "웹 전용 개발 환경에서는 업데이트 확인을 사용할 수 없습니다.",
     "failed": "업데이트에 실패했습니다. 네트워크와 권한을 확인해 주세요."
   },
   "windowControls": {
@@ -109,7 +116,8 @@
     "windowTitles": {
       "setup": "설정",
       "main": "AviUtl2 카탈로그",
-      "boothLogin": "BOOTH 로그인"
+      "boothLogin": "BOOTH 로그인",
+      "iconPicker": "아이콘 선택"
     },
     "errors": {
       "aviutlFolderRequired": "AviUtl2 폴더를 선택해 주세요.",
@@ -117,7 +125,13 @@
       "aviutlExeNotFound": "aviutl2.exe를 찾을 수 없습니다: {{path}}",
       "launchAviutlFailed": "AviUtl2를 시작하지 못했습니다: {{detail}}",
       "exedit2NotInstalled": "Kenkun.AviUtlExEdit2가 설치되어 있지 않습니다. 설치한 뒤 다시 실행해 주세요.",
-      "aviutlRootNotConfigured": "settings.json에 AviUtl2 루트 폴더가 설정되어 있지 않습니다."
+      "aviutlRootNotConfigured": "settings.json에 AviUtl2 루트 폴더가 설정되어 있지 않습니다.",
+      "profileNotFound": "지정한 AviUtl2 환경을 찾을 수 없습니다.",
+      "profileDuplicate": "같은 AviUtl2 폴더가 이미 등록되어 있습니다.",
+      "profileActiveCannotRemove": "사용 중인 AviUtl2 환경은 삭제할 수 없습니다.",
+      "profileBusy": "패키지 작업이 진행 중이므로 AviUtl2 환경을 변경할 수 없습니다.",
+      "profileMismatch": "작업 시작 시점의 AviUtl2 환경과 현재 환경이 일치하지 않아 작업을 중단했습니다.",
+      "operationLockReleaseFailed": "작업 잠금 해제를 확인하지 못했습니다. 이후 작업이 계속 거부되면 앱을 다시 시작해 주세요."
     }
   }
 }

@@ -1,15 +1,43 @@
-import { MarkdownExit } from 'markdown-exit';
 import sanitizeHtml from '../sanitizeHtml';
 
-export function doSanitize(html: string): string {
+const SAFE_HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+const SAFE_TEXT_ALIGN_RE = /^(?:left|center|right)$/;
+
+export function sanitizeMarkdownHtml(html: string): string {
   return sanitizeHtml.default(html, {
     allowedTags: [
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'p',
+      'div',
+      'blockquote',
+      'pre',
+      'code',
+      'span',
+      'ul',
+      'ol',
+      'li',
+      'hr',
       'br',
+      'wbr',
       'b',
       'i',
       'em',
       'strong',
+      's',
+      'del',
+      'ins',
+      'u',
+      'sub',
+      'sup',
+      'mark',
+      'kbd',
       'a',
+      'img',
       'details',
       'summary',
       'dl',
@@ -18,28 +46,90 @@ export function doSanitize(html: string): string {
       'table',
       'thead',
       'tbody',
+      'tfoot',
       'tr',
       'th',
       'td',
+      'svg',
+      'path',
+      'circle',
+      'line',
+      'polyline',
+      'polygon',
+      'rect',
     ],
     allowedAttributes: {
-      a: ['href', 'target', 'rel'],
+      a: ['href', 'title', 'target', 'rel'],
+      img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
       details: ['open'],
+      ol: ['start'],
+      div: ['class'],
+      p: ['class'],
+      pre: ['class', 'style', 'tabindex'],
+      code: ['class'],
+      span: ['class', 'style'],
+      th: ['style', 'align', 'colspan', 'rowspan'],
+      td: ['style', 'align', 'colspan', 'rowspan'],
+      svg: [
+        'xmlns',
+        'width',
+        'height',
+        'viewbox',
+        'viewBox',
+        'fill',
+        'stroke',
+        'stroke-width',
+        'stroke-linecap',
+        'stroke-linejoin',
+        'class',
+        'aria-hidden',
+        'role',
+        'data-is-alert-icon',
+      ],
+      path: ['d'],
+      circle: ['cx', 'cy', 'r'],
+      line: ['x1', 'y1', 'x2', 'y2'],
+      polyline: ['points'],
+      polygon: ['points'],
+      rect: ['x', 'y', 'width', 'height', 'rx', 'ry'],
+    },
+    allowedClasses: {
+      div: [
+        'markdown-alert',
+        'markdown-alert-note',
+        'markdown-alert-tip',
+        'markdown-alert-important',
+        'markdown-alert-warning',
+        'markdown-alert-caution',
+      ],
+      p: ['markdown-alert-title', 'markdown-badges'],
+      pre: ['shiki', 'dark-plus'],
+      code: [/^language-[a-z0-9_+-]+$/i],
+      span: ['line'],
+      svg: [/^lucide(?:-[a-z0-9-]+)?$/],
+    },
+    allowedStyles: {
+      pre: {
+        color: [SAFE_HEX_COLOR_RE],
+        'background-color': [SAFE_HEX_COLOR_RE],
+      },
+      span: {
+        color: [SAFE_HEX_COLOR_RE],
+        'font-style': [/^(?:italic|normal)$/],
+        'font-weight': [/^(?:bold|normal|[1-9]00)$/],
+        'text-decoration': [/^(?:underline|line-through|none)$/],
+      },
+      th: {
+        'text-align': [SAFE_TEXT_ALIGN_RE],
+      },
+      td: {
+        'text-align': [SAFE_TEXT_ALIGN_RE],
+      },
     },
     allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesByTag: {
+      img: ['http', 'https', 'asset'],
+    },
+    allowProtocolRelative: false,
   });
-}
-
-/** 一部のHTMLタグを許可する。 */
-export function safeHtml(md: MarkdownExit): void {
-  md.renderer.rules.html_block = (tokens, idx) => {
-    const rawHtml = tokens[idx].content;
-    const sanitized = doSanitize(rawHtml);
-    return sanitized;
-  };
-  md.renderer.rules.html_inline = (tokens, idx) => {
-    const rawHtml = tokens[idx].content;
-    const sanitized = doSanitize(rawHtml);
-    return sanitized;
-  };
 }

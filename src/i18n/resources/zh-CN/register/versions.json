@@ -22,6 +22,8 @@
     "hashLabel": "哈希值（xxh128）",
     "hashMissing": "未计算",
     "sourceFile": "源文件名",
-    "chooseAndHash": "选择文件并计算"
+    "chooseAndHash": "选择文件并计算",
+    "duplicateVersionWarning": "检测到重复的版本名称：{{versions}}（请在提交前解决重复）",
+    "duplicatePathWarning": "同一版本内存在重复的文件路径：{{paths}}"
   }
 }

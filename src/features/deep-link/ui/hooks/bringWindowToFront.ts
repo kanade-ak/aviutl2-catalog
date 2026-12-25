@@ -7,6 +7,7 @@ export async function bringWindowToFront(): Promise<void> {
     const win = windowApi.getCurrentWindow();
     if (!win) return;
 
+    if (typeof win.unminimize === 'function') await win.unminimize();
     if (typeof win.show === 'function') await win.show();
     if (typeof win.setFocus === 'function') await win.setFocus();
   } catch (error) {

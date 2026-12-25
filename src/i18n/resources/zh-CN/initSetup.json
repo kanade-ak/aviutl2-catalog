@@ -25,6 +25,8 @@
     "portable": "便携",
     "standardDescription": "将插件和脚本安装到 ProgramData 中",
     "portableDescription": "将插件和脚本安装到与 aviutl2.exe 同目录下的 data 文件夹中",
+    "portableMismatchWarning": "在所选文件夹内检测到 data 文件夹。存在 data 文件夹时 AviUtl2 会自动以便携模式运行，请选择便携模式。",
+    "switchToPortable": "选择便携模式",
     "existing": {
       "title": "指定文件夹",
       "description": "请选择已安装的 AviUtl2 文件夹",

@@ -12,6 +12,13 @@ interface UseInitSetupCatalogStoreParams {
   corePackageId: string;
 }
 
+// setup.json は旧 ID (legacyId) で書かれる場合があるため id と legacyId の両方で照合する
+function findCatalogItemById<T extends { id: string; legacyId?: string }>(items: T[], id: string): T | undefined {
+  const normalized = String(id || '').trim();
+  if (!normalized) return undefined;
+  return items.find((item) => item && (item.id === normalized || item.legacyId === normalized));
+}
+
 export default function useInitSetupCatalogStore({ requiredPluginIds, corePackageId }: UseInitSetupCatalogStoreParams) {
   const { t } = useTranslation('initSetup');
   const { items, loading: catalogLoading, error: catalogError } = useCatalog();
@@ -32,7 +39,7 @@ export default function useInitSetupCatalogStore({ requiredPluginIds, corePackag
       const nextItems: PackageItemsMap = {};
       await Promise.all(
         requiredPluginIds.map(async (id) => {
-          const baseItem = items.find((item) => item && item.id === id);
+          const baseItem = findCatalogItemById(items, id);
           nextItems[id] = await resolveInstallableCatalogItem(baseItem);
         }),
       );
@@ -130,7 +137,7 @@ export default function useInitSetupCatalogStore({ requiredPluginIds, corePackag
       if (catalogLoading) {
         throw new Error(t('errors.requiredPackagesLoadFailed'));
       }
-      const baseItem = items.find((item) => item && item.id === id);
+      const baseItem = findCatalogItemById(items, id);
       const found = await resolveInstallableCatalogItem(baseItem);
       if (found) {
         setPackageItems((prev) => ({ ...prev, [id]: found }));

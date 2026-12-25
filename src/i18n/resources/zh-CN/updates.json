@@ -29,6 +29,9 @@
     "updateFailed": "更新失败\n\n{{detail}}",
     "pauseSaveFailed": "无法保存更新暂停设置\n\n{{detail}}"
   },
+  "runtime": {
+    "error": "错误"
+  },
   "changelog": {
     "loading": "正在加载更新日志...",
     "empty": "没有可显示的更新日志。",

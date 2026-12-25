@@ -6,6 +6,10 @@ export const APP_ROUTE_PATHS = {
   register: '/register',
   feedback: '/feedback',
   niconiCommons: '/niconi-commons',
+  extensions: '/extensions',
+  history: '/history',
+  customLaunch: '/custom-launch',
+  packageDraftPreview: '/package/draft/:draftId',
   packageDetail: '/package/:id',
 } as const;
 

@@ -69,6 +69,7 @@ export default function InitSetupPage() {
               <ExistingDetailsSection
                 aviutlRoot={state.aviutlRoot}
                 portable={state.portable}
+                portableModeMismatch={state.portableModeMismatch}
                 savingInstallDetails={state.savingInstallDetails}
                 canProceed={state.canProceedDetails()}
                 onAviutlRootChange={state.setAviutlRoot}
@@ -87,6 +88,7 @@ export default function InitSetupPage() {
               <InstallDetailsSection
                 installDir={state.installDir}
                 portable={state.portable}
+                portableModeMismatch={state.portableModeMismatch}
                 savingInstallDetails={state.savingInstallDetails}
                 canProceed={state.canProceedDetails()}
                 coreProgressRatio={state.coreProgressRatio}

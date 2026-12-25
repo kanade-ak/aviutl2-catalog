@@ -7,6 +7,7 @@ import { action, layout } from '@/components/ui/_styles';
 export default function ExistingDetailsSection({
   aviutlRoot,
   portable,
+  portableModeMismatch,
   savingInstallDetails,
   canProceed,
   onAviutlRootChange,
@@ -40,11 +41,12 @@ export default function ExistingDetailsSection({
   const portableOptions = useMemo(
     () => ({
       portable,
+      portableMismatchWarning: portableModeMismatch,
       standardLabel: t('details.standard'),
       portableActiveClassName: 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500',
       onPortableChange,
     }),
-    [onPortableChange, portable, t],
+    [onPortableChange, portable, portableModeMismatch, t],
   );
   const actions = useMemo(
     () => ({

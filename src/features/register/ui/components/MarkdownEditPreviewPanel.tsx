@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/ui/Button';
-import * as tauriShell from '@tauri-apps/plugin-shell';
+import { canOpenExternalLink, openExternalLink } from '@/utils/externalLink';
 import { action, surface } from '@/components/ui/_styles';
 import { cn } from '@/lib/cn';
 import type { RegisterMarkdownTab } from '../types';
@@ -39,9 +39,11 @@ export default function MarkdownEditPreviewPanel({
     const handleClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       const link = target?.closest('a[href]');
-      if (!(link instanceof HTMLAnchorElement) || !link.href) return;
+      if (!(link instanceof HTMLAnchorElement)) return;
+      const rawHref = link.getAttribute('href') || '';
+      if (!canOpenExternalLink(rawHref)) return;
       event.preventDefault();
-      void tauriShell.open(link.href);
+      void openExternalLink(rawHref).catch(() => undefined);
     };
 
     el.addEventListener('click', handleClick);

@@ -43,6 +43,17 @@ export default function InstallStepsSection({
           <span>{t('installer.addStep')}</span>
         </Button>
       </div>
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="font-semibold">{t('installer.availableMacros')}</span>
+        {['{tmp}', '{download}', '{pluginsDir}', '{scriptsDir}', '{dataDir}', '{appDir}'].map((macro) => (
+          <code
+            key={macro}
+            className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+          >
+            {macro}
+          </code>
+        ))}
+      </div>
       <div className="space-y-3" ref={installListRef}>
         {installer.installSteps.map((step, idx) => {
           const order = idx + 1;
@@ -93,6 +104,78 @@ export default function InstallStepsSection({
                   )}
                 </div>
               </div>
+              {isSpecialAction && step.action === 'runAuoSetup' && (
+                <div className="grid gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
+                  <div className="space-y-1">
+                    <label className={text.labelXs} htmlFor={`install-${step.key}-path`}>
+                      {t('installer.runPath')}
+                    </label>
+                    <input
+                      id={`install-${step.key}-path`}
+                      value={step.path}
+                      onChange={(e) => updateInstallStep(step.key, 'path', e.target.value)}
+                      placeholder="{tmp}/auo_setup2.exe"
+                      className="!bg-white dark:!bg-slate-800"
+                    />
+                  </div>
+                </div>
+              )}
+              {isSpecialAction && step.action === 'extractSfx' && (
+                <div className={grid.panelTwoCol}>
+                  <div className="space-y-1">
+                    <label className={text.labelXs} htmlFor={`install-${step.key}-from`}>
+                      {t('installer.copyFrom')}
+                    </label>
+                    <input
+                      id={`install-${step.key}-from`}
+                      value={step.from}
+                      onChange={(e) => updateInstallStep(step.key, 'from', e.target.value)}
+                      placeholder="{tmp}/archive.exe"
+                      className="!bg-white dark:!bg-slate-800"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className={text.labelXs} htmlFor={`install-${step.key}-to`}>
+                      {t('installer.copyTo')}
+                    </label>
+                    <input
+                      id={`install-${step.key}-to`}
+                      value={step.to}
+                      onChange={(e) => updateInstallStep(step.key, 'to', e.target.value)}
+                      placeholder="{tmp}"
+                      className="!bg-white dark:!bg-slate-800"
+                    />
+                  </div>
+                </div>
+              )}
+              {!isSpecialAction && step.action === 'extract' && (
+                <div className={grid.panelTwoCol}>
+                  <div className="space-y-1">
+                    <label className={text.labelXs} htmlFor={`install-${step.key}-extract-from`}>
+                      {t('installer.extractFromLabel')}
+                    </label>
+                    <input
+                      id={`install-${step.key}-extract-from`}
+                      value={step.from}
+                      onChange={(e) => updateInstallStep(step.key, 'from', e.target.value)}
+                      placeholder="{download}"
+                      className="!bg-white dark:!bg-slate-800"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className={text.labelXs} htmlFor={`install-${step.key}-extract-to`}>
+                      {t('installer.extractToLabel')}
+                    </label>
+                    <input
+                      id={`install-${step.key}-extract-to`}
+                      value={step.to}
+                      onChange={(e) => updateInstallStep(step.key, 'to', e.target.value)}
+                      placeholder="{tmp}"
+                      className="!bg-white dark:!bg-slate-800"
+                    />
+                  </div>
+                </div>
+              )}
               {!isSpecialAction && step.action === 'run' && (
                 <div className={grid.panelTwoCol}>
                   <div className="space-y-1">
@@ -115,7 +198,7 @@ export default function InstallStepsSection({
                       id={`install-${step.key}-args`}
                       value={step.argsText}
                       onChange={(e) => updateInstallStep(step.key, 'argsText', e.target.value)}
-                      placeholder="--silent, --option"
+                      placeholder={t('installer.argsPlaceholder')}
                       className="!bg-white dark:!bg-slate-800"
                     />
                   </div>
@@ -174,6 +257,7 @@ export default function InstallStepsSection({
                       className="!bg-white dark:!bg-slate-800"
                     />
                   </div>
+                  <p className={cn('md:col-span-2', text.mutedXs)}>{t('installer.copyHint')}</p>
                 </div>
               )}
             </div>

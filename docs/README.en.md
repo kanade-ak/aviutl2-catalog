@@ -10,15 +10,14 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-Only-0078D6">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Neosku/aviutl2-catalog">
+  <a href="https://github.com/kanade-ak/aviutl2-catalog/releases/latest">
+    <img src="https://img.shields.io/github/v/release/kanade-ak/aviutl2-catalog">
   </a>
-  <img src="https://img.shields.io/winget/v/Neosku.AviUtl2-Catalog">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/downloads/Neosku/aviutl2-catalog/total">
+  <a href="https://github.com/kanade-ak/aviutl2-catalog/releases/latest">
+    <img src="https://img.shields.io/github/downloads/kanade-ak/aviutl2-catalog/total">
   </a>
-  <img src="https://img.shields.io/github/license/Neosku/aviutl2-catalog">
-  <img src="https://img.shields.io/github/last-commit/Neosku/aviutl2-catalog">
+  <img src="https://img.shields.io/github/license/kanade-ak/aviutl2-catalog">
+  <img src="https://img.shields.io/github/last-commit/kanade-ak/aviutl2-catalog">
 </p>
 
 <p align="center">
@@ -125,16 +124,8 @@ Paths other than those above are ignored.
 
 ### Manual (Recommended)
 
-1. Download the latest version from https://github.com/Neosku/aviutl2-catalog/releases/latest
+1. Download the latest version from https://github.com/kanade-ak/aviutl2-catalog/releases/latest
 2. Run the downloaded installer (`.exe`)
-
-### Winget
-
-Winget publication or propagation may lag behind. If the latest version does not appear, please use manual installation.
-
-```powershell
-winget install --id Neosku.AviUtl2-Catalog -e
-```
 
 ## Updates
 

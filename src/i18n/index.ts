@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { ipc } from '@/utils/invokeIpc';
 import { getSettings } from '@/utils/settings';
 import { defaultNS, loadLocaleResources, namespaces } from './resources';
 import { normalizeUiLocale, SUPPORTED_UI_LOCALES, type SupportedUiLocale } from './uiLocale';
@@ -47,8 +48,12 @@ export async function initializeI18n(): Promise<typeof i18n> {
 
   let settingsLocale = '';
   try {
-    settingsLocale = (await getSettings()).locale ?? '';
-  } catch {}
+    settingsLocale = (await ipc.getUiLocale()) ?? '';
+  } catch {
+    try {
+      settingsLocale = (await getSettings()).locale ?? '';
+    } catch {}
+  }
 
   const initialLanguage = resolveInitialLanguage(settingsLocale);
   const initialResources = await loadLocaleResources(initialLanguage);

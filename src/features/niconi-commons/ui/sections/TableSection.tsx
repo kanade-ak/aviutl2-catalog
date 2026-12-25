@@ -44,7 +44,7 @@ export default function TableSection({
             <div
               className={surface.divideMuted}
               role="listbox"
-              aria-label={t('nav:navigation.home')}
+              aria-label={t('page.title')}
               aria-multiselectable="true"
             >
               {filteredItems.map((item) => (

@@ -40,8 +40,16 @@ export default function useInitSetupVersionDetection({
           return item ? [item] : [];
         });
         if (itemsForDetect.length === 0) return;
-        const versions = await detectInstalledVersionsMap(itemsForDetect);
+        const rawVersions = await detectInstalledVersionsMap(itemsForDetect);
         if (cancelled) return;
+        // setup.json の旧 ID (legacyId) で参照される場合も検出結果を setupId キーへ反映する
+        const versions: PackageVersionsMap = { ...rawVersions };
+        for (const setupId of requiredPluginIds) {
+          const item = packageItems[setupId];
+          if (item && rawVersions[item.id] !== undefined) {
+            versions[setupId] = rawVersions[item.id];
+          }
+        }
         setPackageVersions(versions);
         onDetected(versions);
         setVersionsDetected(true);

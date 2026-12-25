@@ -45,12 +45,17 @@ function compareAu2pkgRootOrder(left: Au2pkgRoot, right: Au2pkgRoot): number {
 }
 
 function normalizeArchivePath(path: string): string {
-  return String(path || '')
-    .replace(/\\/g, '/')
-    .replace(/^\.?\//, '')
-    .split('/')
-    .filter(Boolean)
-    .join('/');
+  const raw = String(path || '').trim();
+  if (!raw || raw.includes('\0')) return '';
+  const unified = raw.replace(/\\/g, '/');
+  if (unified.startsWith('/') || /^[A-Za-z]:/.test(unified)) return '';
+  const safeSegments: string[] = [];
+  for (const segment of unified.split('/')) {
+    if (!segment || segment === '.') continue;
+    if (segment === '..' || segment.includes(':')) return '';
+    safeSegments.push(segment);
+  }
+  return safeSegments.join('/');
 }
 
 function resolveCanonicalRoot(root: string): Au2pkgRoot | null {

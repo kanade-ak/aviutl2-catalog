@@ -8,6 +8,8 @@ import ProgressCircle from '@/components/ProgressCircle';
 import { buildPackageDetailHref } from '@/features/package/model/helpers';
 import { layout, overlay, surface, text } from '@/components/ui/_styles';
 import { cn } from '@/lib/cn';
+import { getActiveProfileIdSync, useAviutl2ProfilesStore } from '@/utils/aviutl2Profiles';
+import { getCatalogSourceGeneration } from '@/utils/catalogSource';
 import { useCatalog, useCatalogDispatch, type CatalogStorePackage } from '@/utils/catalogStore';
 import { resolveInstallableCatalogItem } from '@/utils/catalogInstallItem';
 import {
@@ -20,8 +22,9 @@ import { toErrorMessage } from '@/features/updates/model/helpers';
 export default function DeprecatedPackagesDialog() {
   const { t } = useTranslation(['package', 'common', 'settings']);
   const { items, loading } = useCatalog();
+  const { activeProfileId } = useAviutl2ProfilesStore();
   const dispatch = useCatalogDispatch();
-  const [dismissed, setDismissed] = useState(false);
+  const [sessionDismissedIdSet, setSessionDismissedIdSet] = useState<ReadonlySet<string>>(() => new Set());
   const [dismissedIdsLoaded, setDismissedIdsLoaded] = useState(false);
   const [dismissedIdSet, setDismissedIdSet] = useState<ReadonlySet<string>>(() => new Set());
   const [busyId, setBusyId] = useState('');
@@ -48,10 +51,14 @@ export default function DeprecatedPackagesDialog() {
   }, []);
 
   const deprecatedInstalledItems = useMemo(
-    () => items.filter((item) => item.installed && item.deprecation && !dismissedIdSet.has(item.id)),
-    [dismissedIdSet, items],
+    () =>
+      items.filter(
+        (item) =>
+          item.installed && item.deprecation && !dismissedIdSet.has(item.id) && !sessionDismissedIdSet.has(item.id),
+      ),
+    [dismissedIdSet, items, sessionDismissedIdSet],
   );
-  const open = !dismissed && !loading && dismissedIdsLoaded && deprecatedInstalledItems.length > 0;
+  const open = !loading && dismissedIdsLoaded && deprecatedInstalledItems.length > 0;
 
   useEffect(() => {
     if (deprecatedInstalledItems.length === 0) {
@@ -60,16 +67,24 @@ export default function DeprecatedPackagesDialog() {
     }
   }, [deprecatedInstalledItems.length]);
 
+  const dismissCurrentForSession = useCallback((ids: readonly string[]) => {
+    if (ids.length === 0) return;
+    setSessionDismissedIdSet((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) next.add(id);
+      return next;
+    });
+  }, []);
+
   const handleClose = useCallback(() => {
     if (busyId || dismissBusy) return;
-    setDismissed(true);
-  }, [busyId, dismissBusy]);
+    dismissCurrentForSession(deprecatedInstalledItems.map((item) => item.id));
+  }, [busyId, deprecatedInstalledItems, dismissBusy, dismissCurrentForSession]);
 
   const handleDismissNextTime = useCallback(async () => {
     if (busyId || dismissBusy) return;
     const ids = deprecatedInstalledItems.map((item) => item.id);
     if (ids.length === 0) {
-      setDismissed(true);
       return;
     }
 
@@ -78,23 +93,31 @@ export default function DeprecatedPackagesDialog() {
     try {
       const persistedIds = await persistDismissedDeprecatedPackages(ids);
       setDismissedIdSet(new Set(persistedIds));
-      setDismissed(true);
+      dismissCurrentForSession(ids);
     } catch {
       setError(t('settings:errors.saveFailed'));
     } finally {
       setDismissBusy(false);
     }
-  }, [busyId, deprecatedInstalledItems, dismissBusy, t]);
+  }, [busyId, deprecatedInstalledItems, dismissBusy, dismissCurrentForSession, t]);
 
   const handleRemove = useCallback(
     async (item: CatalogStorePackage) => {
       if (busyId || dismissBusy) return;
       setBusyId(item.id);
       setError('');
+      const expectedProfileId = (activeProfileId || getActiveProfileIdSync()).trim();
+      const expectedCatalogGeneration = getCatalogSourceGeneration();
 
       try {
-        const resolvedItem = (await resolveInstallableCatalogItem(item)) ?? item;
-        await runPackageRemoveAction(resolvedItem, dispatch);
+        const resolvedItem = await resolveInstallableCatalogItem(item);
+        if (!resolvedItem) {
+          throw new Error(t('package:actions.missingUninstaller'));
+        }
+        await runPackageRemoveAction(resolvedItem, dispatch, {
+          expectedProfileId: expectedProfileId || undefined,
+          expectedCatalogGeneration,
+        });
       } catch (removeError) {
         setError(
           t('package:errors.actionFailed', {
@@ -106,7 +129,7 @@ export default function DeprecatedPackagesDialog() {
         setBusyId('');
       }
     },
-    [busyId, dismissBusy, dispatch, t],
+    [activeProfileId, busyId, dismissBusy, dispatch, t],
   );
 
   if (!open && !error) {

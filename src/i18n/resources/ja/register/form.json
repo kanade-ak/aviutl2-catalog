@@ -41,8 +41,8 @@
   "tags": {
     "suggestions": "既存タグ",
     "inputAria": "タグを入力",
-    "placeholder": "タグを入力 (Enterで追加)",
-    "helper": "既存タグから選択できます。候補にないタグは手入力で追加できます。"
+    "placeholder": "タグを入力して絞り込み (Enterで追加 / ↑↓で候補選択)",
+    "helper": "入力中（ひらがな・カタカナ・大文字小文字を区別せず）に既存タグをリアルタイムで絞り込めます。候補にないタグは Enter で追加できます。"
   },
   "description": {
     "summaryPlaceholder": "パッケージの概要 (35文字以内)",

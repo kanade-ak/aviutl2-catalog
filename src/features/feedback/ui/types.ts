@@ -2,6 +2,7 @@ import type { ChangeEventHandler, MouseEventHandler } from 'react';
 import type {
   BugFormState,
   DeviceInfo,
+  FeedbackInstalledPackageGroup,
   FeedbackMode,
   FeedbackSuccessDialogState,
   InquiryFormState,
@@ -56,6 +57,7 @@ export interface FeedbackEnvironmentSectionProps {
   loading: boolean;
   appVersion: string;
   pluginsCount: number;
+  installedPackageGroups: FeedbackInstalledPackageGroup[];
   device: DeviceInfo | null;
   onBugChange: FeedbackFieldChangeHandler;
 }
@@ -72,12 +74,9 @@ export interface BugReportFormSectionProps {
   loadingDiag: boolean;
   appVersion: string;
   pluginsCount: number;
+  installedPackageGroups: FeedbackInstalledPackageGroup[];
   device: DeviceInfo | null;
-  appLog: string;
-  attachments: File[];
   onBugChange: FeedbackFieldChangeHandler;
-  onFilesChange: FeedbackFileChangeHandler;
-  onRemoveAttachment: (index: number) => void;
 }
 
 export interface InquiryFormSectionProps {

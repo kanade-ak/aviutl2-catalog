@@ -12,13 +12,31 @@ export async function resolveInstallableCatalogItem(
     return null;
   }
 
-  if (hasInstaller(item)) {
-    return item as InstallableCatalogItem;
-  }
-
   const id = item.id.trim();
   if (!id) {
     return null;
+  }
+
+  if (hasInstaller(item)) {
+    let relations = item.relations;
+    if (!relations) {
+      try {
+        const installResult = await loadInstallCatalog();
+        const catalogRelations = installResult.install.packages[id]?.relations;
+        if (catalogRelations?.requires?.length) {
+          relations = { requires: catalogRelations.requires };
+        }
+      } catch {
+        // 既に installer 定義を持つ場合も補助的な relations 取得失敗は無視する
+      }
+    }
+    if (relations === item.relations) {
+      return item as InstallableCatalogItem;
+    }
+    return {
+      ...item,
+      ...(relations ? { relations } : {}),
+    } as InstallableCatalogItem;
   }
 
   const installResult = await loadInstallCatalog();
@@ -29,6 +47,9 @@ export async function resolveInstallableCatalogItem(
 
   return {
     ...(item as PackageItem & InstallerRunnableItem),
+    ...(installPackage.relations?.requires?.length
+      ? { relations: { requires: installPackage.relations.requires } }
+      : {}),
     installer: installPackage.installation,
     latestVersion: item.latestVersion ?? '',
   };

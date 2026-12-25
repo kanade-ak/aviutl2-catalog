@@ -6,7 +6,7 @@ const PACKAGE_DETAIL_SOURCE_PARAM = 'source';
 type PackageTypeLabelKey = `common:packageTypes.${PackageTypeTranslationKey}`;
 type PackageTypeTranslator = (key: PackageTypeLabelKey, options?: { defaultValue?: string }) => string;
 
-export type PackageDetailSource = 'home' | 'updates' | 'niconi-commons';
+export type PackageDetailSource = 'home' | 'updates' | 'niconi-commons' | 'register';
 
 import { resolvePathOrUrl } from '@/utils/catalog-schema/utils/pathUtils';
 
@@ -72,6 +72,30 @@ export function buildPackageDetailHref(id: string, listSearch: string, source: P
   return `/package/${encodedId}?${params.toString()}`;
 }
 
+export function buildPackageDraftPreviewHref(
+  draftId: string,
+  options: { listSearch?: string; source?: PackageDetailSource } = {},
+): string {
+  const encodedDraftId = encodeURIComponent(draftId);
+  const source = options.source ?? 'home';
+  const normalizedListSearch = buildPackageListSearch(options.listSearch || '');
+  const params = new URLSearchParams();
+  if (normalizedListSearch) params.set(PACKAGE_LIST_BACK_PARAM, normalizedListSearch);
+  if (source !== 'home') params.set(PACKAGE_DETAIL_SOURCE_PARAM, source);
+  const query = params.toString();
+  return query ? `/package/draft/${encodedDraftId}?${query}` : `/package/draft/${encodedDraftId}`;
+}
+
+export function buildRegisterDraftHref(draftId: string): string {
+  const normalized = String(draftId || '').trim();
+  return normalized ? `/register?draft=${encodeURIComponent(normalized)}` : '/register';
+}
+
+export function buildRegisterPackageHref(packageId: string): string {
+  const normalized = String(packageId || '').trim();
+  return normalized ? `/register?package=${encodeURIComponent(normalized)}` : '/register';
+}
+
 export function readPackageListSearchFromDetail(search: string): string {
   const normalizedSearch = search.startsWith('?') ? search.slice(1) : search;
   const params = new URLSearchParams(normalizedSearch);
@@ -84,6 +108,7 @@ export function readPackageDetailSource(search: string): PackageDetailSource {
   const source = params.get(PACKAGE_DETAIL_SOURCE_PARAM);
   if (source === 'updates') return 'updates';
   if (source === 'niconi-commons') return 'niconi-commons';
+  if (source === 'register') return 'register';
   return 'home';
 }
 

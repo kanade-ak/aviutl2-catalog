@@ -1,8 +1,15 @@
 import type { MouseEvent } from 'react';
-import { CheckCircle2, CirclePause, Download, RefreshCw, Trash2, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, CirclePause, Download, Pencil, RefreshCw, Trash2, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import Badge from '@/components/ui/Badge';
 import ProgressCircle from '../../ProgressCircle';
-import type { PackageCardActionHandler, PackageCardBusyAction, PackageCardProgressView } from '../types';
+import type {
+  PackageCardActionHandler,
+  PackageCardBusyAction,
+  PackageCardPreviewOptions,
+  PackageCardProgressView,
+} from '../types';
 import { layout, surface } from '@/components/ui/_styles';
 import { cn } from '@/lib/cn';
 
@@ -19,6 +26,7 @@ interface PackageCardActionSectionProps {
   onDownload: PackageCardActionHandler;
   onUpdate: PackageCardActionHandler;
   onRemove: PackageCardActionHandler;
+  preview?: PackageCardPreviewOptions;
 }
 
 const actionButtonBaseClass = 'text-xs font-bold rounded-lg';
@@ -143,6 +151,7 @@ export default function PackageCardActionSection({
   onDownload,
   onUpdate,
   onRemove,
+  preview,
 }: PackageCardActionSectionProps) {
   const { t } = useTranslation('package');
   const downloading = busyAction === 'download';
@@ -152,16 +161,60 @@ export default function PackageCardActionSection({
 
   return (
     <div className="relative z-20 flex items-end justify-between gap-3">
-      <div className="flex items-center mb-1">
-        {isInstalled && installedVersionLabel ? (
-          <div className={cn(layout.inlineGap1_5, 'text-xs font-mono text-slate-500 dark:text-slate-400')}>
-            <CheckCircle2 size={14} className={hasUpdate ? 'text-amber-500' : 'text-emerald-500'} />
-            <span>{installedVersionLabel}</span>
-          </div>
-        ) : null}
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 mb-1">
+        {preview ? (
+          <>
+            {preview.badgeLabel ? (
+              <Badge variant="primary" shape="rounded" size="xxs" className="font-semibold">
+                {preview.badgeLabel}
+              </Badge>
+            ) : null}
+            {preview.subBadgeLabel ? (
+              <Badge
+                shape="rounded"
+                size="xxs"
+                className={cn(
+                  'font-semibold',
+                  preview.subBadgeTone === 'warning'
+                    ? 'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-200'
+                    : 'border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                )}
+              >
+                {preview.subBadgeLabel}
+              </Badge>
+            ) : null}
+            {preview.editHref ? (
+              <Link
+                to={preview.editHref}
+                onClick={(event) => event.stopPropagation()}
+                title={preview.editTitle || preview.editLabel}
+                className="pointer-events-auto inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 transition-colors hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+              >
+                <Pencil size={11} />
+                <span>{preview.editLabel || t('preview.editShort')}</span>
+              </Link>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {isInstalled && installedVersionLabel ? (
+              <div className={cn(layout.inlineGap1_5, 'text-xs font-mono text-slate-500 dark:text-slate-400')}>
+                <CheckCircle2 size={14} className={hasUpdate ? 'text-amber-500' : 'text-emerald-500'} />
+                <span>{installedVersionLabel}</span>
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
 
-      <div className={cn(layout.inlineGap2, 'pointer-events-auto shrink-0 w-[140px] justify-end')}>
+      <div
+        className={cn(
+          layout.inlineGap2,
+          preview
+            ? 'pointer-events-none shrink-0 w-[140px] justify-end opacity-75'
+            : 'pointer-events-auto shrink-0 w-[140px] justify-end',
+        )}
+      >
         {!isInstalled ? (
           <PrimaryActionButton
             busy={downloading}

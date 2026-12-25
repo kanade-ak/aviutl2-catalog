@@ -15,16 +15,44 @@ export default function ImageCarousel({ images = [] }: ImageCarouselProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
 
+  // 画像配列の変更/縮小時に index を即座に範囲内へクランプする
+  useEffect(() => {
+    setIndex((prev) => {
+      if (images.length < 1) return 0;
+      const clamped = Math.min(Math.max(prev, 0), images.length - 1);
+      if (clamped !== prev) {
+        const el = ref.current;
+        const target = el?.children[clamped] as HTMLElement | undefined;
+        if (el && target) {
+          el.scrollTo({ left: target.offsetLeft, behavior: 'auto' });
+        }
+      }
+      return clamped;
+    });
+  }, [images.length]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const onScroll = () => {
-      const i = Math.round(el.scrollLeft / el.clientWidth);
       if (images.length < 1) {
         setIndex(0);
         return;
       }
-      setIndex(Math.min(Math.max(i, 0), images.length - 1));
+      // gap を含む実際のスライド位置から最も近いスライドを算出する
+      let closestIdx = 0;
+      let minDistance = Number.POSITIVE_INFINITY;
+      const count = Math.min(el.children.length, images.length);
+      for (let i = 0; i < count; i += 1) {
+        const child = el.children[i] as HTMLElement | undefined;
+        if (!child) continue;
+        const distance = Math.abs(child.offsetLeft - el.scrollLeft);
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestIdx = i;
+        }
+      }
+      setIndex(closestIdx);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
@@ -32,8 +60,15 @@ export default function ImageCarousel({ images = [] }: ImageCarouselProps) {
 
   function scrollTo(i: number) {
     const el = ref.current;
-    if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+    if (!el || images.length < 1) return;
+    const clamped = Math.min(Math.max(i, 0), images.length - 1);
+    const target = el.children[clamped] as HTMLElement | undefined;
+    if (target) {
+      el.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
+    } else {
+      el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
+    }
+    setIndex(clamped);
   }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {

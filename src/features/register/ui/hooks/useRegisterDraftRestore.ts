@@ -21,8 +21,10 @@ interface UseRegisterDraftRestoreArgs {
   setError: React.Dispatch<React.SetStateAction<string>>;
   applyTagList: (list: string[]) => void;
   suspendNextAutoSave: (durationMs?: number) => void;
-  activeDraftIdRef: React.MutableRefObject<string>;
+  markUserEditsAsHandled: () => void;
+  setActiveDraftId: (draftId: string) => void;
   reloadDraftPackages: () => void;
+  onBeforeApplyDraft?: (packageId: string) => void;
 }
 
 export default function useRegisterDraftRestore({
@@ -35,16 +37,23 @@ export default function useRegisterDraftRestore({
   setError,
   applyTagList,
   suspendNextAutoSave,
-  activeDraftIdRef,
+  markUserEditsAsHandled,
+  setActiveDraftId,
   reloadDraftPackages,
+  onBeforeApplyDraft,
 }: UseRegisterDraftRestoreArgs) {
   const { t } = useTranslation('register');
   const draftRestoreTokenRef = useRef(0);
   const skipNextSelectedRestoreIdRef = useRef('');
 
+  const cancelPendingDraftRestore = useCallback(() => {
+    draftRestoreTokenRef.current += 1;
+  }, []);
+
   const applyDraftRecord = useCallback(
-    async (draft: RegisterDraftRecord) => {
+    async (draft: RegisterDraftRecord, options?: { preserveError?: boolean }) => {
       suspendNextAutoSave();
+      onBeforeApplyDraft?.(draft.packageId);
       const token = draftRestoreTokenRef.current + 1;
       draftRestoreTokenRef.current = token;
       const restored = await restoreRegisterDraft(draft);
@@ -52,7 +61,8 @@ export default function useRegisterDraftRestore({
         cleanupImagePreviews(restored.packageForm.images);
         return;
       }
-      activeDraftIdRef.current = draft.draftId;
+      setActiveDraftId(draft.draftId);
+      markUserEditsAsHandled();
       setPackageForm((prev) => {
         cleanupImagePreviews(prev.images);
         return restored.packageForm;
@@ -61,15 +71,19 @@ export default function useRegisterDraftRestore({
       setPackageSender(restored.packageSender);
       setDescriptionTab('edit');
       setExpandedVersionKeys(new Set());
-      if (restored.warnings.length > 0) {
-        setError(restored.warnings[0]);
-      } else {
-        setError('');
+      if (!options?.preserveError) {
+        if (restored.warnings.length > 0) {
+          setError(restored.warnings[0]);
+        } else {
+          setError('');
+        }
       }
     },
     [
-      activeDraftIdRef,
       applyTagList,
+      markUserEditsAsHandled,
+      onBeforeApplyDraft,
+      setActiveDraftId,
       setDescriptionTab,
       setError,
       setExpandedVersionKeys,
@@ -88,25 +102,27 @@ export default function useRegisterDraftRestore({
     }
     const draft = getRegisterDraft(normalizedSelectedId);
     if (!draft) {
-      activeDraftIdRef.current = '';
+      setActiveDraftId('');
       return;
     }
-    activeDraftIdRef.current = draft.draftId;
+    setActiveDraftId(draft.draftId);
     if (!isRegisterDraftPending(draft)) return;
     void applyDraftRecord(draft);
-  }, [activeDraftIdRef, applyDraftRecord, selectedPackageId]);
+  }, [applyDraftRecord, selectedPackageId, setActiveDraftId]);
 
   const handleOpenDraftPackage = useCallback(
-    async (draftId: string) => {
+    async (draftId: string, options?: { preserveError?: boolean }) => {
       const draft = getRegisterDraftById(draftId);
       if (!draft) {
         reloadDraftPackages();
-        setError(t('errors.draftNotFound'));
+        if (!options?.preserveError) {
+          setError(t('errors.draftNotFound'));
+        }
         return;
       }
       skipNextSelectedRestoreIdRef.current = draft.packageId;
       setSelectedPackageId(draft.packageId);
-      await applyDraftRecord(draft);
+      await applyDraftRecord(draft, options);
     },
     [applyDraftRecord, reloadDraftPackages, setError, setSelectedPackageId, t],
   );
@@ -129,6 +145,7 @@ export default function useRegisterDraftRestore({
   );
 
   return {
+    cancelPendingDraftRestore,
     handleOpenDraftPackage,
     restoreDraftForPackage,
   };

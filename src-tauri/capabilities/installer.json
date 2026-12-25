@@ -8,50 +8,50 @@
       "identifier": "http:default",
       "allow": [
         "https://*",
-        "http://*",
         {
           "url": "https://*:*"
-        },
-        {
-          "url": "http://*:*"
         }
       ]
     },
     {
       "identifier": "fs:allow-read-file",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-read-text-file",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-write-file",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
+    },
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-read-dir",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-copy-file",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-mkdir",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-remove",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-rename",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     },
     {
       "identifier": "fs:allow-exists",
-      "allow": ["**/**"]
+      "allow": ["$APPCONFIG", "$APPCONFIG/**", "$APPDATA", "$APPDATA/**", "$TEMP", "$TEMP/**"]
     }
   ]
 }

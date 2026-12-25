@@ -1,16 +1,19 @@
 /**
  * バージョン情報コンポーネント
  */
-import { memo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert } from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import { ChevronUp, History, Plus } from 'lucide-react';
+import { normalizePathForCompare } from '@/utils/installer/path-helpers';
 import type { PackageVersionSectionProps } from '../types';
 import VersionItem from './VersionItem';
 import { cn } from '@/lib/cn';
 import { layout, surface, text } from '@/components/ui/_styles';
 const PackageVersionSection = memo(
   function PackageVersionSection({
+    packageId,
     versions,
     expandedVersionKeys,
     toggleVersionOpen,
@@ -21,13 +24,50 @@ const PackageVersionSection = memo(
     removeVersionFile,
     updateVersionFile,
     chooseFileForHash,
+    recalculateVersionHashes,
     openDatePicker,
     versionDateRefs,
   }: PackageVersionSectionProps) {
     const { t } = useTranslation('register');
     const [showAll, setShowAll] = useState(false);
+
+    useEffect(() => {
+      setShowAll(false);
+    }, [packageId]);
     const hiddenCount = versions.length - 3;
     const visibleVersions = showAll ? versions : versions.slice(Math.max(0, versions.length - 3));
+
+    // 既存データに同名バージョン重複や同一版内パス重複がある場合は一覧上部へ即時警告を表示する
+    const duplicateSummary = useMemo(() => {
+      const seenVersions = new Set<string>();
+      const duplicateVersions = new Set<string>();
+      const duplicatePaths: string[] = [];
+      for (const ver of versions) {
+        const versionName = ver.version.trim();
+        if (versionName) {
+          if (seenVersions.has(versionName)) {
+            duplicateVersions.add(versionName);
+          } else {
+            seenVersions.add(versionName);
+          }
+        }
+        const seenPaths = new Set<string>();
+        for (const file of ver.files) {
+          const trimmedPath = file.path.trim();
+          if (!trimmedPath) continue;
+          const normalized = normalizePathForCompare(trimmedPath);
+          if (seenPaths.has(normalized)) {
+            duplicatePaths.push(`${versionName || '(unset)'}: ${trimmedPath}`);
+          } else {
+            seenPaths.add(normalized);
+          }
+        }
+      }
+      return {
+        duplicateVersions: Array.from(duplicateVersions),
+        duplicatePaths,
+      };
+    }, [versions]);
 
     return (
       <section className={surface.cardSection}>
@@ -40,6 +80,20 @@ const PackageVersionSection = memo(
         </div>
         <div className="space-y-4">
           <p className={text.bodySmMuted}>{t('versions.githubReleaseHint')}</p>
+          {duplicateSummary.duplicateVersions.length > 0 && (
+            <Alert variant="warning" className="rounded-xl px-4 py-3 text-xs">
+              {t('versions.duplicateVersionWarning', {
+                versions: duplicateSummary.duplicateVersions.join(', '),
+              })}
+            </Alert>
+          )}
+          {duplicateSummary.duplicatePaths.length > 0 && (
+            <Alert variant="warning" className="rounded-xl px-4 py-3 text-xs">
+              {t('versions.duplicatePathWarning', {
+                paths: duplicateSummary.duplicatePaths.join(', '),
+              })}
+            </Alert>
+          )}
           {!showAll && hiddenCount > 0 && (
             <Button
               variant="plain"
@@ -64,6 +118,7 @@ const PackageVersionSection = memo(
               removeVersionFile={removeVersionFile}
               updateVersionFile={updateVersionFile}
               chooseFileForHash={chooseFileForHash}
+              recalculateVersionHashes={recalculateVersionHashes}
               openDatePicker={openDatePicker}
               versionDateRefs={versionDateRefs}
             />
@@ -80,6 +135,7 @@ const PackageVersionSection = memo(
     );
   },
   (prev: Readonly<PackageVersionSectionProps>, next: Readonly<PackageVersionSectionProps>) =>
+    prev.packageId === next.packageId &&
     prev.versions === next.versions &&
     prev.expandedVersionKeys === next.expandedVersionKeys &&
     prev.toggleVersionOpen === next.toggleVersionOpen &&
@@ -90,6 +146,7 @@ const PackageVersionSection = memo(
     prev.removeVersionFile === next.removeVersionFile &&
     prev.updateVersionFile === next.updateVersionFile &&
     prev.chooseFileForHash === next.chooseFileForHash &&
+    prev.recalculateVersionHashes === next.recalculateVersionHashes &&
     prev.openDatePicker === next.openDatePicker &&
     prev.versionDateRefs === next.versionDateRefs,
 );

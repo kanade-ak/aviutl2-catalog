@@ -2,8 +2,11 @@
  * register UI 層で共有する型定義
  */
 import type { FormEvent, MouseEventHandler, PointerEvent } from 'react';
-import type { Au2pkgImportSummary } from '../model/au2pkg';
 import type { RegisterDraftTestState } from '../model/registerTestRequirement';
+import type { GitHubReleaseFetchResult, PatternEvaluationResult } from '../model/githubReleaseHelper';
+import type { SubmitTargetInfo } from '../model/submitTransport';
+import type { AnalyzedZipPackage, ZipImportTargetBase } from '../model/zipPackageImport';
+import type { GitHubMatchedAssetDownload, GitHubQuickUrlStatus } from './hooks/useRegisterGitHubReleaseHelper';
 import type {
   RegisterCatalogItem,
   RegisterImageState,
@@ -15,6 +18,7 @@ import type {
   RegisterVersion,
   RegisterVersionFile,
 } from '../model/types';
+import type { ZipVersionApplyMode } from './hooks/useRegisterPackageFileImport';
 
 export type RegisterStepType = 'install' | 'uninstall';
 export type RegisterMarkdownTab = 'edit' | 'preview';
@@ -50,7 +54,6 @@ export interface SubmitPackagePayload {
   packageName: string;
   packageAuthor: string;
   labels: string[];
-  sourcePaths?: string[];
   sender?: string;
 }
 
@@ -69,6 +72,7 @@ export interface DeleteButtonProps {
   onClick?: MouseEventHandler<HTMLButtonElement>;
   ariaLabel?: string;
   title?: string;
+  disabled?: boolean;
 }
 
 export interface TagEditorProps {
@@ -78,10 +82,14 @@ export interface TagEditorProps {
 }
 
 export interface PackageLicenseSectionProps {
-  license?: RegisterLicense;
+  licenses: RegisterLicense[];
   onUpdateLicenseField: (key: string, field: string, value: string | boolean) => void;
   onToggleTemplate: (key: string, useTemplate: boolean) => void;
+  onAddLicense: () => void;
+  onRemoveLicense: (key: string) => void;
   onUpdateCopyright: (licenseKey: string, copyrightKey: string, field: string, value: string) => void;
+  onAddCopyright: (licenseKey: string) => void;
+  onRemoveCopyright: (licenseKey: string, copyrightKey: string) => void;
 }
 
 export interface PackageImagesSectionProps {
@@ -110,11 +118,48 @@ export interface PackageInstallerSectionProps {
   updateInstallStep: (key: string, field: string, value: string | boolean) => void;
   updateInstallerField: (field: string, value: string) => void;
   updateUninstallStep: (key: string, field: string, value: string | boolean) => void;
+  onSyncUninstallFromInstall: () => void;
+  hasExistingVersions: boolean;
   packageFileName: string;
-  packageFileSummary: Au2pkgImportSummary | null;
+  analyzedZip: AnalyzedZipPackage | null;
   packageFileError: string;
   packageFileImporting: boolean;
+  appliedSummaryText: string;
+  applyInstallStepsFlag: boolean;
+  onApplyInstallStepsFlagChange: (checked: boolean) => void;
+  applyUninstallStepsFlag: boolean;
+  onApplyUninstallStepsFlagChange: (checked: boolean) => void;
+  applyVersionFlag: boolean;
+  onApplyVersionFlagChange: (checked: boolean) => void;
+  groupByFolder: boolean;
+  onGroupByFolderChange: (checked: boolean) => void;
+  versionApplyMode: ZipVersionApplyMode;
+  onVersionApplyModeChange: (mode: ZipVersionApplyMode) => void;
+  zipVersionName: string;
+  onZipVersionNameChange: (value: string) => void;
   onSelectPackageFile: () => void;
+  onAnalyzeDirectUrl: () => void;
+  onToggleZipItemSelected: (key: string, selected: boolean) => void;
+  onToggleZipItemIncludeInVersion: (key: string, includeInVersion: boolean) => void;
+  onUpdateZipItemTargetBase: (key: string, targetBase: ZipImportTargetBase) => void;
+  onUpdateZipItemRelativePath: (key: string, relativePath: string) => void;
+  onApplyAnalyzedZip: () => void;
+  githubQuickUrlInput: string;
+  githubQuickUrlStatus: GitHubQuickUrlStatus | null;
+  githubPackagePageRepoLabel: string;
+  githubReleasesLoading: boolean;
+  githubReleasesError: string;
+  githubFetchedResult: GitHubReleaseFetchResult | null;
+  githubSelectedAssetName: string;
+  githubPatternEvaluation: PatternEvaluationResult | null;
+  githubMatchedAssetDownload: GitHubMatchedAssetDownload | null;
+  onGithubQuickUrlInputChange: (value: string) => void;
+  onGithubApplyQuickUrl: () => void;
+  onGithubApplyFromPackagePageUrl: () => void;
+  onGithubFieldChange: (field: 'githubOwner' | 'githubRepo', value: string) => void;
+  onGithubFetchReleases: () => void;
+  onGithubSelectReleaseAsset: (assetName: string) => void;
+  onGithubAnalyzeMatchedAsset: () => void;
 }
 
 export interface VersionFileCardProps {
@@ -136,11 +181,13 @@ export interface VersionItemProps {
   removeVersionFile: (versionKey: string, fileKey: string) => void;
   updateVersionFile: (versionKey: string, fileKey: string, field: string, value: string) => void;
   chooseFileForHash: (versionKey: string, fileKey: string) => void;
+  recalculateVersionHashes: (versionKey: string) => void;
   openDatePicker: (key: string) => void;
   versionDateRefs: RefCell<Map<string, HTMLInputElement>>;
 }
 
 export interface PackageVersionSectionProps {
+  packageId: string;
   versions: RegisterVersion[];
   expandedVersionKeys: Set<string>;
   toggleVersionOpen: (key: string, open: boolean) => void;
@@ -151,6 +198,7 @@ export interface PackageVersionSectionProps {
   removeVersionFile: (versionKey: string, fileKey: string) => void;
   updateVersionFile: (versionKey: string, fileKey: string, field: string, value: string) => void;
   chooseFileForHash: (versionKey: string, fileKey: string) => void;
+  recalculateVersionHashes: (versionKey: string) => void;
   openDatePicker: (key: string) => void;
   versionDateRefs: RefCell<Map<string, HTMLInputElement>>;
 }
@@ -188,8 +236,14 @@ export interface RegisterSidebarProps {
   packageSearch: string;
   catalogLoadState: 'idle' | 'loading' | 'loaded' | 'error';
   filteredPackages: RegisterCatalogItem[];
+  targetAuthors?: string[];
+  showOtherPackages?: boolean;
+  targetPackages?: RegisterCatalogItem[];
+  otherPackages?: RegisterCatalogItem[];
   draftPackages: RegisterDraftListItemView[];
   selectedPackageId: string;
+  activeDraftId: string;
+  submitting?: boolean;
   onPackageSearchChange: (value: string) => void;
   onSelectPackage: (item: RegisterCatalogItem | null) => void;
   onStartNewPackage: () => void;
@@ -212,7 +266,6 @@ export interface RegisterMetaSectionProps {
   packageForm: RegisterPackageForm;
   initialTags: string[];
   tagCandidates: string[];
-  onSwitchSourceLocale: (locale: string) => void;
   onUpdatePackageField: <K extends keyof RegisterPackageForm>(field: K, value: RegisterPackageForm[K]) => void;
   onTagsChange: (list: string[]) => void;
 }
@@ -230,16 +283,6 @@ export interface RegisterDescriptionSectionProps {
   onSetDescriptionTab: (tab: RegisterMarkdownTab) => void;
 }
 
-export interface RegisterChangelogSectionProps {
-  packageForm: RegisterPackageForm;
-  onUpdatePackageField: <K extends keyof RegisterPackageForm>(field: K, value: RegisterPackageForm[K]) => void;
-}
-
-export interface RegisterNoticeMarkdownSectionProps {
-  packageForm: RegisterPackageForm;
-  onUpdatePackageField: <K extends keyof RegisterPackageForm>(field: K, value: RegisterPackageForm[K]) => void;
-}
-
 export interface RegisterRelationsSectionProps {
   packageForm: RegisterPackageForm;
   onUpdatePackageField: <K extends keyof RegisterPackageForm>(field: K, value: RegisterPackageForm[K]) => void;
@@ -249,10 +292,13 @@ export interface RegisterPreviewSectionProps {
   packageForm: RegisterPackageForm;
   currentTags: string[];
   previewDarkMode: boolean;
+  canOpenFullPreview: boolean;
   onTogglePreviewDarkMode: () => void;
+  onOpenFullPreview: () => void;
 }
 
 export interface RegisterTestSectionProps {
+  activeProfileLabel: string;
   testsRequired: boolean;
   installerTestRunning: boolean;
   installerTestValidation: string;
@@ -278,29 +324,34 @@ export interface RegisterTestSectionProps {
 }
 
 export interface RegisterSubmitBarProps {
+  catalogSourceLabel: string;
+  submitTarget: SubmitTargetInfo | null;
   packageGuideUrl: string;
   packageSender: string;
   submitting: boolean;
   pendingSubmitCount: number;
   blockedSubmitCount: number;
+  canSubmitCurrent: boolean;
+  jsonExportCopied: boolean;
   submittingLabel?: string;
   onPackageSenderChange: (value: string) => void;
   onOpenJsonImport: () => void;
+  onExportJson: () => void;
+  onSubmitCurrent: () => void;
 }
 
 export interface RegisterFormLayoutProps {
   error: string;
+  submitting?: boolean;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   sidebar: RegisterSidebarProps;
   meta: RegisterMetaSectionProps;
   relations: RegisterRelationsSectionProps;
   description: RegisterDescriptionSectionProps;
   license: PackageLicenseSectionProps;
-  noticeMarkdown: RegisterNoticeMarkdownSectionProps;
   images: PackageImagesSectionProps;
   installer: PackageInstallerSectionProps;
   versions: PackageVersionSectionProps;
-  changelog: RegisterChangelogSectionProps;
   preview: RegisterPreviewSectionProps;
   tests: RegisterTestSectionProps;
   submitBar: RegisterSubmitBarProps;

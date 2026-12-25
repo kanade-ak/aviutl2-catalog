@@ -7,10 +7,33 @@
     "removing": "Removing...",
     "remove": "Remove",
     "install": "Install",
-    "missingInstaller": "Installation is not implemented"
+    "missingInstaller": "Installation is not implemented",
+    "rollback": "Rollback",
+    "missingUninstaller": "Cannot remove this package because no uninstall steps are defined.",
+    "missingUninstallerWithFiles": "Removal aborted because uninstall steps could not be loaded while package files remain on disk."
   },
   "card": {
-    "openDetails": "Open details for {{name}}"
+    "openDetails": "Open details for {{name}}",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "openMenu": "Open card menu",
+    "closeMenu": "Close card menu",
+    "openDistributionSite": "Open distribution site",
+    "filterByAuthor": "Filter by author \"{{author}}\"",
+    "matchBadges": {
+      "id": "ID match",
+      "commons": "Commons match",
+      "tag": "Tag match",
+      "originalAuthor": "Original author",
+      "license": "License match",
+      "file": "File match",
+      "url": "URL match",
+      "source": "Source match"
+    }
+  },
+  "sourceMismatch": {
+    "title": "Update from a different source",
+    "confirm": "This package was installed from {{source}}, but the current source is {{current}}. Update using the current definition?"
   },
   "carousel": {
     "region": "Screenshot carousel",
@@ -49,7 +72,8 @@
   "errors": {
     "actionFailed": "{{action}} failed\n\n{{detail}}",
     "detailLoadFailed": "Failed to load the package details.",
-    "relationsLoadFailed": "Failed to load related package data."
+    "relationsLoadFailed": "Failed to load related package data.",
+    "downloadPolicyBlocked": "This package cannot be downloaded because downloads from this source are disabled in your settings."
   },
   "header": {
     "uncategorized": "Uncategorized"
@@ -93,5 +117,45 @@
     "replaces": "Replaces",
     "forkOf": "Forked from",
     "missingPackages": "IDs not found in the catalog: {{ids}}"
+  },
+  "block": {
+    "hidePackage": "Hide this package",
+    "hideAuthor": "Hide author \"{{author}}\"",
+    "unhidePackage": "Unhide package",
+    "unhideAuthor": "Unhide author",
+    "hiddenNotice": "This package is hidden (blocked).",
+    "hiddenByAuthor": "Author \"{{author}}\" is hidden."
+  },
+  "rollback": {
+    "label": "Revert to previous version",
+    "button": "Revert to {{version}}",
+    "busy": "Rolling back…"
+  },
+  "preview": {
+    "bannerTitle": "Pending Submission Preview",
+    "bannerDescription": "Live layout preview before submission. Install, update, and hide actions are disabled here.",
+    "badgeCreate": "New",
+    "badgeUpdate": "Update",
+    "badgeMissingId": "No ID",
+    "idUnset": "Not set",
+    "editShort": "Edit",
+    "editInRegister": "Open this package in Registration",
+    "backToRegisterEdit": "Back to editing this package",
+    "backToRegisterPackage": "Back to this package in Registration",
+    "backToDraftPreview": "Back to draft preview",
+    "openLivePackage": "View published page",
+    "openRegisterPage": "Open Package Registration",
+    "openedFromRegisterBanner": "Opened from Package Registration.",
+    "actionsDisabledHint": "Install, update, and hide actions are disabled in preview mode.",
+    "draftNotFound": "The requested pending draft could not be found.",
+    "draftNotFoundDescription": "The draft may have been deleted or already submitted."
+  },
+  "dependencies": {
+    "confirmTitle": "Install required dependencies",
+    "confirmMessage": "This package requires the following dependencies. Install them first and continue?\n\n{{packages}}"
+  },
+  "deepLink": {
+    "confirmInstallTitle": "Confirm installation from external link",
+    "confirmInstallMessage": "An external link requested installing \"{{package}}\". Start installation?"
   }
 }

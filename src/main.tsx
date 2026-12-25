@@ -5,12 +5,13 @@ import AppRouter from '@/Router';
 import { useCatalogBootstrap } from '@/bootstrap/useCatalogBootstrap';
 import { useGlobalGuards } from '@/bootstrap/useGlobalGuards';
 import { applyBootThemeInitClass, getWindowMode, showCurrentWindow } from '@/bootstrap/window';
+import { AppUpdateProvider, useAppUpdate } from '@/features/app-update/AppUpdateProvider';
 import UpdateDialog from '@/features/app-update/UpdateDialog';
-import { useUpdatePrompt } from '@/features/app-update/useUpdatePrompt';
 import InitSetupPage from '@/features/init-setup/ui/InitSetupPage';
 import { i18n, initializeI18n } from '@/i18n';
 import TitleBar from '@/layouts/app-shell/title-bar/TitleBar';
 import { CatalogProvider, useCatalogDispatch, initCatalog } from '@/utils/catalogStore';
+import { useExternalInstalledSync } from '@/utils/installedSync';
 // eslint-disable-next-line import/no-unassigned-import
 import '@/styles/index.css';
 
@@ -19,11 +20,12 @@ applyBootThemeInitClass();
 function CatalogBootstrapLoader() {
   const dispatch = useCatalogDispatch();
   useCatalogBootstrap(dispatch);
+  useExternalInstalledSync();
   return null;
 }
 
 function Bootstrapper() {
-  const { updateInfo, updateBusy, updateError, confirmUpdate, dismissUpdate } = useUpdatePrompt();
+  const { updateInfo, updateBusy, updateError, confirmUpdate, dismissUpdate } = useAppUpdate();
 
   useGlobalGuards();
 
@@ -81,8 +83,10 @@ void initializeI18n().finally(() => {
   root.render(
     <I18nextProvider i18n={i18n}>
       <CatalogProvider init={initCatalog()}>
-        <CatalogBootstrapLoader />
-        <RootApp />
+        <AppUpdateProvider>
+          <CatalogBootstrapLoader />
+          <RootApp />
+        </AppUpdateProvider>
       </CatalogProvider>
     </I18nextProvider>,
   );

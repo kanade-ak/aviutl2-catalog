@@ -7,10 +7,33 @@
     "removing": "删除中...",
     "remove": "删除",
     "install": "安装",
-    "missingInstaller": "尚未实现安装"
+    "missingInstaller": "尚未实现安装",
+    "rollback": "回滚",
+    "missingUninstaller": "未定义卸载步骤，无法卸载此包。",
+    "missingUninstallerWithFiles": "无法获取卸载定义且磁盘上仍存在文件，已中止卸载。"
   },
   "card": {
-    "openDetails": "打开 {{name}} 的详情"
+    "openDetails": "打开 {{name}} 的详情",
+    "favorite": "添加到收藏",
+    "unfavorite": "取消收藏",
+    "openMenu": "打开卡片菜单",
+    "closeMenu": "关闭卡片菜单",
+    "openDistributionSite": "打开分发网站",
+    "filterByAuthor": "按作者“{{author}}”筛选",
+    "matchBadges": {
+      "id": "ID 匹配",
+      "commons": "Commons 匹配",
+      "tag": "标签匹配",
+      "originalAuthor": "原作者匹配",
+      "license": "许可证匹配",
+      "file": "文件匹配",
+      "url": "URL 匹配",
+      "source": "来源匹配"
+    }
+  },
+  "sourceMismatch": {
+    "title": "从不同来源更新",
+    "confirm": "此软件包安装自 {{source}}，但当前来源为 {{current}}。要使用当前定义更新吗？"
   },
   "carousel": {
     "region": "截图轮播",
@@ -49,7 +72,8 @@
   "errors": {
     "actionFailed": "{{action}} 失败\n\n{{detail}}",
     "detailLoadFailed": "无法加载包的详细数据。",
-    "relationsLoadFailed": "无法加载相关包数据。"
+    "relationsLoadFailed": "无法加载相关包数据。",
+    "downloadPolicyBlocked": "由于设置中已禁用从此来源下载，无法下载此软件包。"
   },
   "header": {
     "uncategorized": "未分类"
@@ -93,5 +117,45 @@
     "replaces": "替代",
     "forkOf": "Fork 自",
     "missingPackages": "目录中找不到的 ID：{{ids}}"
+  },
+  "block": {
+    "hidePackage": "隐藏此包",
+    "hideAuthor": "隐藏作者“{{author}}”",
+    "unhidePackage": "取消隐藏",
+    "unhideAuthor": "取消隐藏作者",
+    "hiddenNotice": "此包已设置为隐藏（屏蔽）。",
+    "hiddenByAuthor": "已将作者“{{author}}”设置为隐藏。"
+  },
+  "rollback": {
+    "label": "恢复到上一版本",
+    "button": "恢复到 {{version}}",
+    "busy": "正在回滚…"
+  },
+  "preview": {
+    "bannerTitle": "待提交预览",
+    "bannerDescription": "提交前的实际详情页预览。安装与隐藏操作已禁用。",
+    "badgeCreate": "新建",
+    "badgeUpdate": "更新现有",
+    "badgeMissingId": "未填 ID",
+    "idUnset": "未填写",
+    "editShort": "编辑",
+    "editInRegister": "在注册页面打开此包",
+    "backToRegisterEdit": "返回编辑此包",
+    "backToRegisterPackage": "返回注册页面的此包",
+    "backToDraftPreview": "返回待提交预览",
+    "openLivePackage": "查看已发布页面",
+    "openRegisterPage": "打开包注册页面",
+    "openedFromRegisterBanner": "正在从包注册页面查看当前已发布页面。",
+    "actionsDisabledHint": "预览模式下无法执行安装、更新或隐藏操作。",
+    "draftNotFound": "未找到对应的待提交草稿。",
+    "draftNotFoundDescription": "该草稿可能已被删除或已提交。"
+  },
+  "dependencies": {
+    "confirmTitle": "安装必需依赖包",
+    "confirmMessage": "此包需要以下必需依赖包。是否先安装这些依赖包再继续？\n\n{{packages}}"
+  },
+  "deepLink": {
+    "confirmInstallTitle": "确认来自外部链接的安装",
+    "confirmInstallMessage": "外部链接请求安装“{{package}}”。是否开始安装？"
   }
 }

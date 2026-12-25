@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import PortableMismatchAlert from '@/components/PortableMismatchAlert';
 import Button from '@/components/ui/Button';
 import { FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +25,7 @@ interface DetailsSectionInputProps {
 
 interface DetailsSectionPortableProps {
   portable: boolean;
+  portableMismatchWarning?: boolean;
   standardLabel: string;
   portableActiveClassName: string;
   portableSectionClassName?: string;
@@ -99,6 +101,7 @@ export default function DetailsSectionBase({ header, input, portable, actions }:
   } = input;
   const {
     portable: portableEnabled,
+    portableMismatchWarning = false,
     standardLabel,
     portableActiveClassName,
     portableSectionClassName = 'space-y-3',
@@ -165,6 +168,13 @@ export default function DetailsSectionBase({ header, input, portable, actions }:
               onClick={() => onPortableChange(true)}
             />
           </div>
+          {portableMismatchWarning ? (
+            <PortableMismatchAlert
+              message={t('details.portableMismatchWarning')}
+              actionLabel={t('details.switchToPortable')}
+              onSwitch={() => onPortableChange(true)}
+            />
+          ) : null}
         </div>
       </div>
 

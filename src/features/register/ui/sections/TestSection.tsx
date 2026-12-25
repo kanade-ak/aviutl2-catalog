@@ -18,7 +18,7 @@ const testStatusCardClass = `space-y-3 ${surface.panelSubtle} p-4 dark:bg-slate-
 const progressTrackClass = 'h-1.5 w-full rounded-full bg-slate-200/70 dark:bg-slate-700/70';
 const validationAlertClass =
   'flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-700 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-200';
-const operationLogPanelClass = `max-h-56 space-y-2 overflow-y-auto ${surface.panelLg} p-2 dark:bg-slate-900/60`;
+const operationLogPanelClass = `allow-contextmenu max-h-56 space-y-2 overflow-y-auto ${surface.panelLg} p-2 dark:bg-slate-900/60`;
 const operationMetaPanelClass = `${surface.panelRounded} p-1.5`;
 const operationTargetPanelClass = `space-y-1 ${surface.panelRounded} px-1.5 py-1 text-[11px] font-mono text-slate-600 dark:text-slate-300`;
 const operationDetailPanelClass = `whitespace-pre-wrap break-all ${surface.panelRounded} px-1.5 py-1 text-[11px] text-slate-600 dark:text-slate-300`;
@@ -139,6 +139,7 @@ function OperationList({ operations, t }: { operations: RegisterTestOperation[];
 }
 
 export default function RegisterTestSection({
+  activeProfileLabel,
   testsRequired,
   installerTestRunning,
   installerTestValidation,
@@ -172,6 +173,11 @@ export default function RegisterTestSection({
         <div className="space-y-1">
           <h2 className={text.titleLg}>{t('tests.title')}</h2>
           <p className={text.mutedXs}>{testsRequired ? t('tests.required') : t('tests.notRequired')}</p>
+          {activeProfileLabel && (
+            <p className="text-[11px] text-amber-700 dark:text-amber-300">
+              {t('tests.sandboxNote', { profile: activeProfileLabel })}
+            </p>
+          )}
         </div>
         <div className={layout.wrapItemsGap2}>
           <Button
@@ -180,7 +186,7 @@ export default function RegisterTestSection({
             type="button"
             className="shadow-sm"
             onClick={onInstallerTest}
-            disabled={installerTestRunning || !!installerTestValidation}
+            disabled={installerTestRunning || uninstallerTestRunning || !!installerTestValidation}
             title={installerTestValidation || ''}
           >
             {installerTestRunning ? (
@@ -202,7 +208,7 @@ export default function RegisterTestSection({
             type="button"
             className="shadow-sm"
             onClick={onUninstallerTest}
-            disabled={uninstallerTestRunning || !!uninstallerTestValidation}
+            disabled={uninstallerTestRunning || installerTestRunning || !!uninstallerTestValidation}
             title={uninstallerTestValidation || ''}
           >
             <Trash2 size={14} />

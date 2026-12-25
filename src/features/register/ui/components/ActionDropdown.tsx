@@ -49,7 +49,8 @@ const ActionDropdown = memo(function ActionDropdown({
   const ref = useRef<HTMLDivElement | null>(null);
   const normalized = Array.isArray(options) ? options : [];
   const selected = normalized.find((opt) => opt.value === value) || null;
-  const dropdownOptions = normalized.filter((opt) => opt.value !== '');
+  // ライセンス種類を未選択に戻せるよう空値の option も表示する
+  const dropdownOptions = normalized;
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {

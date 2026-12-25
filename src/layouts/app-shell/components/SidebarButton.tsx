@@ -159,7 +159,9 @@ export default function SidebarButton({
           <span className="absolute top-1.5 right-2.5 w-2.5 h-2.5 bg-red-500 rounded-full border border-white dark:border-slate-900" />
         ) : null}
       </button>
-      {shortcut ? <PortalTooltip text={`${label} (${shortcut})`} rect={hoverRect} /> : null}
+      {isCollapsed || shortcut ? (
+        <PortalTooltip text={shortcut ? `${label} (${shortcut})` : label} rect={hoverRect} />
+      ) : null}
     </>
   );
 }

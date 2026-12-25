@@ -1,17 +1,52 @@
 import Badge from '@/components/ui/Badge';
-import Button from '@/components/ui/Button';
-import { CheckCircle2, Download, RefreshCw, Trash2 } from 'lucide-react';
+import Button, { buttonVariants } from '@/components/ui/Button';
+import {
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  History,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  UserX,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import ProgressCircle from '@/components/ProgressCircle';
 import { getInstalledVersionLabel } from '@/utils/detectResult';
 import type { PackageSidebarSectionProps } from '../../types';
 import { cn } from '@/lib/cn';
-import { layout, surface } from '@/components/ui/_styles';
+import { layout, surface, text } from '@/components/ui/_styles';
 
 type PackageSidebarActionsCardProps = Pick<
   PackageSidebarSectionProps,
-  'item' | 'canInstall' | 'busyAction' | 'isBusy' | 'progress' | 'onDownload' | 'onUpdate' | 'onRemove'
+  | 'item'
+  | 'canInstall'
+  | 'busyAction'
+  | 'isBusy'
+  | 'progress'
+  | 'rollbackTarget'
+  | 'blockedByPolicy'
+  | 'policyBlockedMessage'
+  | 'isPackageBlocked'
+  | 'isAuthorBlocked'
+  | 'onDownload'
+  | 'onUpdate'
+  | 'onRemove'
+  | 'onRollback'
+  | 'onHidePackage'
+  | 'onHideAuthor'
+  | 'onUnblockPackage'
+  | 'onUnblockAuthor'
+  | 'previewActions'
 >;
+
+const blockButtonClass = cn(
+  layout.center,
+  'h-8 w-full gap-1.5 rounded-lg text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer',
+);
 
 export default function PackageSidebarActionsCard({
   item,
@@ -19,15 +54,55 @@ export default function PackageSidebarActionsCard({
   busyAction,
   isBusy,
   progress,
+  rollbackTarget,
+  blockedByPolicy,
+  policyBlockedMessage,
+  isPackageBlocked,
+  isAuthorBlocked,
   onDownload,
   onUpdate,
   onRemove,
+  onRollback,
+  onHidePackage,
+  onHideAuthor,
+  onUnblockPackage,
+  onUnblockAuthor,
+  previewActions,
 }: PackageSidebarActionsCardProps) {
   const { t } = useTranslation('package');
+
+  if (previewActions) {
+    return (
+      <div className={cn(surface.cardSection, 'space-y-3')}>
+        <Link
+          to={previewActions.editHref}
+          className={cn(buttonVariants({ variant: 'primary', size: 'default', radius: 'xl' }), 'w-full justify-center')}
+        >
+          <Pencil size={16} />
+          <span>{previewActions.editLabel}</span>
+        </Link>
+        {previewActions.livePackageHref ? (
+          <Link
+            to={previewActions.livePackageHref}
+            className={cn(
+              buttonVariants({ variant: 'secondary', size: 'default', radius: 'xl' }),
+              'w-full justify-center',
+            )}
+          >
+            <ExternalLink size={16} />
+            <span>{previewActions.livePackageLabel || t('preview.openLivePackage')}</span>
+          </Link>
+        ) : null}
+        <p className={text.mutedXs}>{t('preview.actionsDisabledHint')}</p>
+      </div>
+    );
+  }
+
   const downloading = busyAction === 'download';
   const updating = busyAction === 'update';
   const removing = busyAction === 'remove';
-  const primaryDisabled = isBusy || !canInstall;
+  const rollingBack = busyAction === 'rollback';
+  const primaryDisabled = isBusy || !canInstall || blockedByPolicy;
   const installedVersionLabel = getInstalledVersionLabel(
     item.installedVersion,
     item.detectedResult,
@@ -36,6 +111,12 @@ export default function PackageSidebarActionsCard({
 
   return (
     <div className={cn(surface.cardSection, 'space-y-3')}>
+      {isPackageBlocked || isAuthorBlocked ? (
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+          {isPackageBlocked ? t('block.hiddenNotice') : t('block.hiddenByAuthor', { author: item.author || '' })}
+        </div>
+      ) : null}
+
       {item.installed ? (
         <>
           {item.isLatest ? (
@@ -47,7 +128,7 @@ export default function PackageSidebarActionsCard({
             <button
               className={cn(
                 layout.center,
-                'h-10 px-4 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/30 text-sm font-bold rounded-lg transition-colors gap-2 w-full cursor-pointer disabled:cursor-not-allowed',
+                'h-10 px-4 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/30 text-sm font-bold rounded-lg transition-colors gap-2 w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
               )}
               onClick={() => void onUpdate()}
               disabled={primaryDisabled}
@@ -71,7 +152,35 @@ export default function PackageSidebarActionsCard({
               )}
             </button>
           )}
-          {!updating ? (
+          {rollbackTarget && !updating ? (
+            <Button
+              variant="secondary"
+              size="default"
+              radius="xl"
+              className="w-full cursor-pointer disabled:cursor-not-allowed"
+              onClick={() => void onRollback(rollbackTarget)}
+              disabled={isBusy}
+              type="button"
+              title={t('rollback.label')}
+            >
+              {rollingBack ? (
+                <span className={layout.inlineGap2}>
+                  <ProgressCircle
+                    value={progress.ratio}
+                    size={18}
+                    strokeWidth={3}
+                    ariaLabel={`${progress.label} ${progress.percent}%`}
+                  />
+                  {t('rollback.busy')} {`${progress.percent}%`}
+                </span>
+              ) : (
+                <>
+                  <History size={18} /> {t('rollback.button', { version: rollbackTarget })}
+                </>
+              )}
+            </Button>
+          ) : null}
+          {!updating && !rollingBack ? (
             <Button
               variant="danger"
               size="default"
@@ -118,6 +227,33 @@ export default function PackageSidebarActionsCard({
           )}
         </Button>
       )}
+
+      {blockedByPolicy ? (
+        <div className={cn(text.mutedXs, 'text-amber-600 dark:text-amber-400')}>{policyBlockedMessage}</div>
+      ) : null}
+
+      <div className="space-y-1 border-t border-slate-200 pt-3 dark:border-slate-800">
+        {isPackageBlocked ? (
+          <button type="button" className={blockButtonClass} onClick={onUnblockPackage}>
+            <Eye size={14} /> {t('block.unhidePackage')}
+          </button>
+        ) : (
+          <button type="button" className={blockButtonClass} onClick={onHidePackage}>
+            <EyeOff size={14} /> {t('block.hidePackage')}
+          </button>
+        )}
+        {item.author ? (
+          isAuthorBlocked ? (
+            <button type="button" className={blockButtonClass} onClick={onUnblockAuthor}>
+              <Eye size={14} /> {t('block.unhideAuthor')}
+            </button>
+          ) : (
+            <button type="button" className={blockButtonClass} onClick={onHideAuthor}>
+              <UserX size={14} /> {t('block.hideAuthor', { author: item.author })}
+            </button>
+          )
+        ) : null}
+      </div>
     </div>
   );
 }

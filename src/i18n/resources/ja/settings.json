@@ -5,9 +5,12 @@
   },
   "sections": {
     "app": "アプリ設定",
+    "catalogSource": "カタログデータ",
     "developer": "メンテナー向け",
     "dataManagement": "データ管理",
-    "appInfo": "アプリ情報"
+    "appInfo": "アプリ情報",
+    "environments": "AviUtl2 環境",
+    "sidebar": "サイドバー表示"
   },
   "app": {
     "aviutl2Root": {
@@ -23,7 +26,9 @@
     "portableMode": {
       "title": "ポータブルモード",
       "recommendedOff": "オフ推奨",
-      "description": "プラグインやスクリプトを aviutl2.exe と同じ階層にある data フォルダに保存します"
+      "description": "プラグインやスクリプトを aviutl2.exe と同じ階層にある data フォルダに保存します",
+      "mismatchWarning": "AviUtl2 フォルダ内に data フォルダが存在するため、AviUtl2 本体はポータブルモードで動作します。標準モードのままだと導入先・検出先がずれます。",
+      "switchToPortable": "ポータブルモードをオンにする"
     },
     "theme": {
       "title": "ダークモード"
@@ -43,7 +48,52 @@
       "dialogTitle": "ローカルファイルを選択"
     }
   },
+  "catalogSource": {
+    "current": "現在のソース",
+    "cache": "キャッシュを使用中（最終取得: {{date}}）",
+    "unknownDate": "不明",
+    "kind": {
+      "label": "カタログの種類",
+      "official": "公式 GitHub リポジトリ",
+      "github": "カスタム GitHub リポジトリ",
+      "local": "ローカル index.json"
+    },
+    "repository": { "label": "リポジトリ (owner/repository)" },
+    "ref": { "label": "ブランチ・タグ" },
+    "official": { "description": "公式の V1 index.json と setup.json を使用します。" },
+    "local": {
+      "label": "ローカル index.json",
+      "description": "同じフォルダに有効な setup.json も必要です。ローカルソースでは UpdateChecker の更新確認を利用できません。",
+      "dialogTitle": "ローカル index.json を選択"
+    },
+    "trust": {
+      "title": "カスタムカタログを信頼しますか？",
+      "message": "{{source}} を適用します。パッケージのダウンロード先とインストール・削除コマンドもこのカタログの定義に従います。配布元制限は有効なままです。続行しますか？",
+      "description": "信頼できる V1 カタログだけを指定してください。適用時に確認を表示します。"
+    },
+    "busy": "パッケージ操作中はカタログソースを変更できません。",
+    "actions": {
+      "working": "確認中…",
+      "test": "接続確認",
+      "apply": "検証して適用",
+      "applyValidated": "検証済みの内容を適用",
+      "useOfficial": "公式に戻す"
+    },
+    "status": {
+      "validated": "{{count}}件のパッケージと setup.json を検証しました。",
+      "applied": "{{count}}件のパッケージを含むカタログへ切り替えました。"
+    },
+    "errors": {
+      "loadFailed": "カタログソース設定を読み込めませんでした。",
+      "validationFailed": "カタログの検証に失敗しました。",
+      "applyFailed": "カタログソースを適用できませんでした。",
+      "rollbackFailed": "設定の復帰に失敗したため、保存された新しいソースを表示しています。カタログを再読込してください。",
+      "revalidate": "AviUtl2 環境が変わったため、もう一度接続確認を実行してください。",
+      "setupMissing": "setup.json が参照するパッケージが見つかりません: {{ids}}"
+    }
+  },
   "dataManagement": {
+    "legacySource": "旧形式 / ソース情報なし",
     "packages": "パッケージ一覧のエクスポート / インポート",
     "export": "エクスポート",
     "import": "インポート",
@@ -65,6 +115,7 @@
     },
     "messages": {
       "exportSaved": "エクスポートを保存しました。",
+      "importPlan": "導入 {{install}} 件、削除 {{remove}} 件、未登録 {{unknown}} 件、現在ソースで提供されない版指定 {{versionMismatches}} 件です。\n入力ソース: {{source}}\n現在のソース: {{currentSource}}\n続行しますか？",
       "importConfirm": "インポート内容に合わせてパッケージをインストール/削除します。\n続行しますか？"
     },
     "summary": {
@@ -79,14 +130,28 @@
     "errors": {
       "exportFailed": "エクスポートに失敗しました。\n権限や保存先を確認してください。",
       "importFailed": "インポートに失敗しました。",
+      "versionUnavailable": "指定版 {{version}} は現在のカタログの最新版ではないため、安全に導入できません。",
       "invalidImportFormat": "インポートファイルの形式が正しくありません。",
       "invalidJson": "インポートファイルのJSONを読み込めませんでした。",
       "emptyImport": "インポートファイルの内容が空です。",
       "catalogMissing": "カタログ情報が読み込まれていません。"
     }
   },
+  "orphans": {
+    "title": "カタログにない導入物",
+    "description": "現在のカタログに存在しない導入記録です。記録の削除ではファイルを削除しません。",
+    "version": "記録版",
+    "source": "導入ソース",
+    "unknownVersion": "不明",
+    "removeRecord": "記録を削除",
+    "confirm": "{{id}} の導入記録を削除しますか？ファイルは削除されません。"
+  },
   "appInfo": {
     "version": "バージョン",
+    "checkUpdates": "更新を確認",
+    "checking": "確認中…",
+    "upToDate": "最新版です",
+    "checkFailed": "更新を確認できませんでした",
     "license": "ライセンス",
     "licenseBody": "本ソフトウェアは MIT License に基づき提供されます。ライセンス全文は LICENSE.txt をご参照ください。"
   },
@@ -102,5 +167,393 @@
     "catalogReloadFailed": "カタログの再読み込みに失敗しました。",
     "languageApplyFailed": "設定は保存しましたが、表示言語をすぐには反映できませんでした。",
     "saveFailed": "保存に失敗しました。権限やパスをご確認ください。"
+  },
+  "extension": {
+    "packageList": {
+      "title": "パッケージ一覧",
+      "description": "パッケージ一覧カードのレイアウトやクイック操作の表示を切り替えます。",
+      "useClassicCard": {
+        "title": "カタログ本家のカード表示に戻す",
+        "description": "オンにすると、お気に入り機能・カードメニュー（⋮）・作者名クリック絞り込みを無効にし、種類バッジをサムネイル右上に配置する本家と同じカード表示に戻します。"
+      },
+      "showSearchOperatorSuggestions": {
+        "title": "検索演算子の候補を表示",
+        "description": "検索欄にフォーカスしたとき、author: や tag: などの検索演算子と入力候補のポップアップを表示します。オフにしても手動入力での検索演算子は引き続き利用できます。"
+      }
+    },
+    "register": {
+      "title": "パッケージ登録画面",
+      "description": "パッケージ登録画面の入力 UI や送信前プレビューの表示設定を変更します。",
+      "showPendingPreviewInHome": {
+        "title": "パッケージ一覧に送信予定プレビューを表示",
+        "description": "送信予定一覧にあるパッケージを、パッケージ一覧の上部に実物カードで表示します。カードをクリックすると実際の詳細画面もプレビューできます。"
+      },
+      "tagSuggestionsPosition": {
+        "title": "タグ候補の表示位置",
+        "description": "既存タグ候補を入力欄の上・下のどちらに表示するか切り替えます。日本語 IME の変換候補と被る場合は「上」がおすすめです。",
+        "top": "上",
+        "bottom": "下"
+      },
+      "targetAuthors": {
+        "title": "制作者 / 登録者を指定する",
+        "description": "パッケージ登録画面のパッケージ一覧で優先表示・絞り込みしたい制作者名または登録者名を検索して指定します（複数指定可・Enter で自由入力も可）。",
+        "searchPlaceholder": "制作者・登録者名で検索（Enter で追加）...",
+        "candidatesLabel": "制作者 / 登録者候補",
+        "matchedCount": "「{{query}}」に一致: {{matched}} / {{total}}件",
+        "showingPopular": "登録数上位 {{shown}} / 全 {{total}}名",
+        "showingAll": "全 {{total}}名（登録数順）",
+        "showAll": "すべて表示 ({{total}})",
+        "collapse": "折りたたむ",
+        "clearSearch": "絞り込み解除",
+        "clearAll": "指定をクリア",
+        "removeAria": "{{author}} の指定を解除",
+        "noMatches": "「{{query}}」に一致する制作者・登録者候補はありません（Enter でそのまま追加できます）"
+      },
+      "showOtherPackages": {
+        "title": "他のパッケージを一覧に出す",
+        "description": "制作者 / 登録者を指定しているとき、指定以外のパッケージも一覧に表示します。オンでは指定制作者のパッケージを上部にまとめて表示し、オフでは指定した制作者 / 登録者のパッケージのみ表示します。"
+      }
+    },
+    "download": {
+      "title": "ダウンロード制限",
+      "description": "ダウンロードを許可する配布元を選択します。GitHub は常に許可されます。",
+      "allowAviutlRoom": {
+        "title": "AviUtl2のお部屋（本体）",
+        "description": "AviUtl2のお部屋（spring-fragrance.mints.ne.jp）からのダウンロードを許可します。"
+      },
+      "allowDirectUrl": {
+        "title": "その他の直接URL",
+        "description": "AviUtl2のお部屋・GitHub・Googleドライブ・BOOTH以外の直接URLからダウンロードすることを許可します。"
+      },
+      "allowGoogleDrive": {
+        "title": "Googleドライブ",
+        "description": "Googleドライブ経由のダウンロードを許可します。"
+      },
+      "allowBooth": {
+        "title": "BOOTH",
+        "description": "BOOTH経由のダウンロードを許可します。"
+      },
+      "hideRestrictedPackages": {
+        "title": "ダウンロード制限対象のパッケージを非表示",
+        "description": "オフにしている配布元のパッケージを、パッケージ一覧とアップデートセンターから非表示にします。"
+      },
+      "confirmDeepLinkInstall": {
+        "title": "ディープリンクからの自動インストール前に確認する",
+        "description": "外部リンク（?install=true）からパッケージをインストールする前に確認ダイアログを表示します。"
+      },
+      "maxDownloadSize": {
+        "title": "ダウンロードファイルのサイズ上限",
+        "description": "各ダウンロードファイルの最大サイズを MB 単位で制限します。（範囲: {{min}}〜{{max}} MB、既定: {{defaultMb}} MB）",
+        "save": "保存",
+        "invalidRange": "{{min}}〜{{max}} の整数（MB）を入力してください。"
+      },
+      "maxExtractSize": {
+        "title": "アーカイブの実展開サイズ上限（ZIP / 7z）",
+        "description": "ZIP や 7z SFX 展開時の合計展開サイズ上限を MB 単位で設定します。大容量パッケージの展開に失敗する場合は値を大きくしてください。（範囲: {{min}}〜{{max}} MB、既定: {{defaultMb}} MB）",
+        "save": "保存",
+        "reset": "既定に戻す",
+        "currentHint": "現在の上限: {{mb}} MB（約 {{gb}}）",
+        "invalidRange": "{{min}}〜{{max}} の整数（MB）を入力してください。"
+      }
+    },
+    "block": {
+      "title": "非表示",
+      "description": "ブロックした作者のパッケージや、個別に非表示にしたパッケージを一覧・アップデートセンターから隠します。",
+      "blockedAuthors": "ブロックした作者",
+      "blockedPackages": "非表示にしたパッケージ",
+      "noBlockedAuthors": "ブロックした作者はいません",
+      "noBlockedPackages": "非表示にしたパッケージはありません",
+      "unblock": "解除"
+    },
+    "history": {
+      "title": "インストール履歴",
+      "description": "インストール・更新・ロールバック・削除の履歴です。履歴は10日間保存され、古い日付から自動的に削除されます。バックアップがある場合は1つ前のバージョンに戻せます。",
+      "empty": "インストール履歴はありません",
+      "clear": "履歴をクリア",
+      "clearWithBackupsConfirm": "インストール履歴と、関連する {{count}} 件の上書きバックアップを削除します。続行しますか？",
+      "rollback": "{{version}} に戻す",
+      "rollbackBusy": "戻しています…",
+      "action": {
+        "install": "インストール",
+        "update": "更新",
+        "rollback": "ロールバック",
+        "uninstall": "削除",
+        "launch": "起動"
+      },
+      "status": {
+        "failed": "失敗"
+      },
+      "errors": {
+        "packageMissing": "カタログにパッケージが見つからないため、戻せません。",
+        "installerMissing": "インストーラー情報が見つからないため、戻せません。",
+        "rollbackFailed": "ロールバックに失敗しました: {{detail}}"
+      },
+      "tabs": {
+        "install": "インストール",
+        "update": "更新",
+        "other": "削除・ロールバック"
+      },
+      "session": {
+        "launch": "{{name}} を起動",
+        "launchUnnamed": "AviUtl2 を起動"
+      },
+      "backup": {
+        "description": "バックアップモード中にインストール・更新した項目を管理できます。",
+        "uninstall": "削除",
+        "uninstallBusy": "削除しています…",
+        "restore": "戻す",
+        "restoreBusy": "戻しています…",
+        "errors": {
+          "uninstallFailed": "アンインストールに失敗しました: {{detail}}",
+          "restoreFailed": "復元に失敗しました: {{detail}}",
+          "packageMissing": "カタログにパッケージが見つからないため、操作できません。"
+        }
+      },
+      "environmentLabel": "{{name}} の履歴"
+    },
+    "customShortcuts": {
+      "title": "追加ショートカット",
+      "description": "サイドバーの「追加ショートカット」に表示する独自のショートカットを追加できます。",
+      "empty": "追加されたショートカットはありません",
+      "nameLabel": "名前",
+      "namePlaceholder": "例: 公式サイトを開く",
+      "keyLabel": "ショートカットキー",
+      "keyPlaceholder": "クリックして入力",
+      "keyRecording": "キーを押してください…",
+      "keyClear": "クリア",
+      "keyHint": "Ctrl / Alt / Shift のいずれかを含む組み合わせを入力してください",
+      "actionLabel": "動作",
+      "actionType": {
+        "url": "ブラウザでURLを開く",
+        "launch": "アプリを起動",
+        "openPath": "ファイル・フォルダを開く",
+        "customLaunch": "カスタム起動を追加する"
+      },
+      "actionValue": {
+        "url": {
+          "label": "URL",
+          "placeholder": "https://example.com"
+        },
+        "launch": {
+          "label": "実行ファイル",
+          "placeholder": "C:\\Program Files\\App\\app.exe"
+        },
+        "openPath": {
+          "label": "パス",
+          "placeholder": "C:\\Users\\...\\file.txt"
+        },
+        "customLaunch": {
+          "label": "ワークスペース",
+          "placeholder": "ワークスペースを選択"
+        }
+      },
+      "actionArgsLabel": "引数（任意）",
+      "actionArgsPlaceholder": "例: --fullscreen \"C:\\path\\to\\file\"",
+      "workingDirLabel": "作業ディレクトリ（任意）",
+      "workingDirPlaceholder": "空欄ならWindowsの既定の作業ディレクトリを使用します",
+      "browse": "参照",
+      "iconLabel": "アイコン",
+      "iconPresetLabel": "プリセットから選択",
+      "iconPngSelect": "PNG画像を選択",
+      "iconPngChange": "PNG画像を変更",
+      "iconPngPath": "PNG: {{path}}",
+      "add": "追加",
+      "delete": "削除",
+      "errors": {
+        "nameRequired": "名前を入力してください",
+        "actionValueRequired": "URLまたはパスを入力してください",
+        "modifierRequired": "Ctrl / Alt / Shift のいずれかを含めてください",
+        "pngOnly": "PNG画像を選択してください",
+        "invalid": "ショートカットを追加できませんでした",
+        "duplicateKey": "{{key}} は既に「{{name}}」で使用されています",
+        "workspaceRequired": "ワークスペースを選択してください"
+      },
+      "other": "その他",
+      "iconPicker": {
+        "title": "アイコンを選択",
+        "searchPlaceholder": "アイコン名で検索…",
+        "count": "{{shown}} / {{total}} 個",
+        "empty": "該当するアイコンがありません"
+      },
+      "editTitle": "ショートカットを編集",
+      "update": "更新",
+      "cancel": "キャンセル",
+      "browseFile": "ファイル",
+      "browseFolder": "フォルダ",
+      "workspaceEmpty": "カスタム起動ページで先にワークスペースを作成してください"
+    },
+    "builtinShortcuts": {
+      "title": "既存ショートカットキー",
+      "description": "メインメニューやショートカットなど、既存の項目のキーボードショートカットを変更できます。",
+      "reset": "デフォルトに戻す",
+      "remove": "削除",
+      "disabled": "未設定"
+    },
+    "sidebarOrder": {
+      "title": "サイドバーの並び替え",
+      "description": "メインメニュー・ショートカット・追加ショートカットの項目をドラッグ＆ドロップで並び替えられます。",
+      "reset": "初期位置に戻す",
+      "empty": "表示中の項目はありません"
+    },
+    "backup": {
+      "title": "バックアップ",
+      "description": "更新前のファイルを退避して、あとから元のファイルに戻せるようにします。",
+      "mode": {
+        "title": "バックアップモード",
+        "description": "オンにすると、更新前に上書き対象ファイルをバックアップフォルダへ退避し、履歴ページから戻せるようになります。インストール・更新した項目も履歴ページで管理されます。"
+      },
+      "dir": {
+        "title": "バックアップ先フォルダ",
+        "description": "空欄の場合は AviUtl2 の data フォルダ内の .backup フォルダを使用します。",
+        "placeholder": "例: C:\\AviUtl2\\data\\.backup",
+        "dialogTitle": "バックアップ先フォルダを選択",
+        "save": "保存",
+        "reset": "既定に戻す",
+        "defaultPath": "既定のフォルダ:"
+      }
+    }
+  },
+  "environments": {
+    "description": "複数の AviUtl2 環境（インストール先）を登録して切り替えられます。切り替えると、プラグイン・スクリプトの導入先や検出結果がこの環境のものに切り替わります。",
+    "active": "使用中",
+    "portableBadge": "ポータブル",
+    "use": "使用する",
+    "edit": "編集",
+    "delete": "削除",
+    "cancel": "キャンセル",
+    "save": "更新",
+    "add": "追加",
+    "addTitle": "環境を追加",
+    "editTitle": "環境を編集",
+    "nameLabel": "表示名",
+    "namePlaceholder": "例: ポータブル版 / 検証用（空欄ならフォルダ名）",
+    "rootLabel": "AviUtl2 フォルダ",
+    "rootPlaceholder": "aviutl2.exe のあるフォルダ",
+    "rootDialogTitle": "AviUtl2 のルートフォルダ",
+    "portableLabel": "ポータブルモード（data フォルダを AviUtl2 フォルダ内に置く）",
+    "rootRequired": "AviUtl2 のフォルダを指定してください。",
+    "activeCannotRemove": "使用中の環境は削除できません。先に別の環境へ切り替えてください。",
+    "empty": "登録された環境はありません",
+    "messages": {
+      "switched": "{{name}} に切り替えました。",
+      "added": "環境を追加しました。",
+      "updated": "環境を更新しました。",
+      "removed": "環境を削除しました。"
+    }
+  },
+  "sidebar": {
+    "description": "左のメインメニューとショートカットに表示する項目を選択できます。オフにした項目はサイドバーに表示されず、キーボードショートカットも無効になります。"
+  },
+  "extensionsPage": {
+    "title": "拡張機能",
+    "description": "AviUtl2 環境・バックアップ・並び替え・追加ショートカット・キー変更・パッケージ一覧・パッケージ登録画面・カタログデータ・ダウンロード制限・非表示（ブロック）設定を管理します。"
+  },
+  "historyPage": {
+    "title": "履歴",
+    "description": "インストール・更新・ロールバック・削除の履歴を確認できます。バックアップがある場合は1つ前のバージョンに戻せます。"
+  },
+  "customLaunch": {
+    "title": "カスタム起動",
+    "description": "画面上のゾーンにアプリや URL をまとめて起動・配置できます。",
+    "openConfig": "ゾーンを設定する",
+    "loading": "読み込み中…",
+    "reload": "再読込",
+    "save": "保存",
+    "launch": "起動",
+    "delete": "削除",
+    "primary": "プライマリ",
+    "zoneDefaultPrefix": "ゾーン",
+    "monitors": {
+      "title": "モニタ"
+    },
+    "zones": {
+      "title": "ゾーン（{{count}}）",
+      "empty": "まだゾーンがありません。「ゾーンを設定する」から各モニタ上にドラッグしてゾーンを作成してください。"
+    },
+    "workspaces": {
+      "title": "ワークスペース（{{count}}）",
+      "add": "ワークスペース追加",
+      "empty": "ワークスペースは「起動するアプリ / URL」と「配置先ゾーン」の組です。グローバルホットキーを設定すると他アプリ使用中にも起動できます。"
+    },
+    "workspace": {
+      "defaultName": "ワークスペース {{index}}",
+      "namePlaceholder": "ワークスペース名",
+      "hotkeyPlaceholder": "ホットキー 例: Ctrl+Alt+1",
+      "noHotkey": "ホットキーなし",
+      "unsaved": "未保存",
+      "registered": "登録済み",
+      "registerFailed": "登録失敗",
+      "emptyItems": "アイテムがありません。「アイテム追加」からアプリや URL を追加してください。",
+      "addItem": "アイテム追加"
+    },
+    "item": {
+      "typeLabel": "種別",
+      "typeApp": "アプリ",
+      "typeUrl": "URL / ブラウザ",
+      "zoneLabel": "配置先ゾーン",
+      "zoneUnselected": "ゾーン未選択",
+      "testLaunch": "テスト起動",
+      "displayName": "表示名",
+      "displayNamePlaceholder": "（省略可）例: 電卓 / AviUtl2",
+      "urlDisplayNamePlaceholder": "（省略可）例: ドキュメント / YouTube",
+      "processName": "プロセス名",
+      "appPath": "実行ファイル",
+      "args": "引数",
+      "workingDir": "作業フォルダ",
+      "workingDirPlaceholder": "（省略可）",
+      "browser": "ブラウザ",
+      "browserDefault": "既定ブラウザ",
+      "appWindow": "--app ウィンドウ（タブなし・Chromium系のみ）",
+      "skipWindowPlacement": "ウィンドウ配置を行わない（コンソール・バックグラウンドアプリ向け）",
+      "zoneNotRequired": "配置しない（ゾーン不要）"
+    },
+    "overlay": {
+      "title": "設定モード",
+      "create": "ドラッグでゾーン作成",
+      "move": "選択してドラッグで移動",
+      "resize": "右下ハンドルでリサイズ",
+      "delete": "Delete で削除",
+      "finish": "完了 (Esc)",
+      "resizeTitle": "ドラッグでリサイズ",
+      "newZone": "新規ゾーン",
+      "monitorFallback": "モニタ {{index}}"
+    },
+    "messages": {
+      "saved": "「{{name}}」を保存しました",
+      "deleted": "「{{name}}」を削除しました",
+      "launching": "「{{name}}」を起動しています…",
+      "testLaunching": "テスト起動を実行しています…"
+    },
+    "picker": {
+      "openButton": "実行中のアプリから追加",
+      "title": "実行中のアプリを選択",
+      "searchPlaceholder": "ウィンドウタイトル・exe名・パスで検索…",
+      "createZone": "今のウィンドウ位置を新しいゾーンとして作成して割り当てる",
+      "empty": "選択できるウィンドウが見つかりませんでした",
+      "pathUnavailable": "パス取得不可（管理者権限等）",
+      "uwpApp": "UWP / Store アプリ",
+      "uwpWarning": "UWPホスト（再起動できない可能性）",
+      "cancel": "キャンセル",
+      "add": "追加",
+      "addCount": "{{count}}件を追加",
+      "selectAll": "すべて選択",
+      "deselectAll": "すべて解除",
+      "selectedCount": "{{count}}件選択中",
+      "clearSelection": "選択解除",
+      "added": "「{{name}}」を追加しました（ワークスペースを保存してください）",
+      "addedWithZone": "「{{name}}」と現在のウィンドウ位置ゾーンを追加しました（ワークスペースを保存してください）",
+      "addedMany": "{{count}}件のアプリを追加しました（ワークスペースを保存してください）",
+      "addedManyWithZone": "{{count}}件のアプリと現在のウィンドウ位置ゾーンを追加しました（ワークスペースを保存してください）"
+    },
+    "installedPicker": {
+      "openButton": "インストール済みアプリから追加",
+      "title": "インストール済みアプリを選択",
+      "searchPlaceholder": "アプリ名・プロセス名・パスで検索…",
+      "filterAll": "すべて",
+      "filterPackaged": "UWP / Store",
+      "filterDesktop": "デスクトップ",
+      "count": "{{shown}} / {{total}} 件",
+      "empty": "該当するアプリが見つかりませんでした"
+    }
   }
 }

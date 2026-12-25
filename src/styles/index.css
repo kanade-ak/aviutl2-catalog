@@ -2,6 +2,7 @@
 @plugin "tailwindcss-animate";
 @plugin "@tailwindcss/typography";
 @source "../../../index.html";
+@source "../../../icon-picker.html";
 @source "../../**/*.{js,jsx,ts,tsx}";
 
 @custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));

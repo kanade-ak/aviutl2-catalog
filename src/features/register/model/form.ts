@@ -24,16 +24,8 @@ export {
   createEmptyVersionFile,
 } from './factories';
 
-export { getFileExtension, sourcePackageToForm } from './parse';
-
-export { importSourceBundleJson } from './sourceBundleImport';
-export {
-  applyLocalizedContent,
-  captureLocalizedContent,
-  getRegisterSourceLocales,
-  storeCurrentLocalizedContent,
-  switchRegisterSourceLocale,
-} from './localizedContent';
+export { getFileExtension } from './parse';
+export { importLegacyCatalogJson } from './legacyJsonImport';
 export {
   AU2PKG_ALLOWED_ROOTS,
   buildAu2pkgInstallSteps,
@@ -47,9 +39,13 @@ export {
   buildInstallerPayload,
   buildInstallerTestItem,
   buildRegisterCatalogItem,
-  buildSourceSubmitPayload,
   computeHashFromFile,
   computeLatestVersion,
 } from './build';
 
-export { validateInstallerForTest, validatePackageForm, validateUninstallerForTest } from './validate';
+export {
+  getInstallerVersionTestWarning,
+  validateInstallerForTest,
+  validatePackageForm,
+  validateUninstallerForTest,
+} from './validate';

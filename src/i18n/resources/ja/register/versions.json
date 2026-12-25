@@ -22,6 +22,8 @@
     "hashLabel": "ハッシュ値 (xxh128)",
     "hashMissing": "未計算",
     "sourceFile": "元ファイル名",
-    "chooseAndHash": "ファイルを選択して計算"
+    "chooseAndHash": "ファイルを選択して計算",
+    "duplicateVersionWarning": "同名バージョンが重複しています: {{versions}}（送信前に重複を解消してください）",
+    "duplicatePathWarning": "同一バージョン内に重複したファイルパスがあります: {{paths}}"
   }
 }

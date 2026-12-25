@@ -52,7 +52,12 @@ export async function downloadFileFromUrl(
   const taskId = createDownloadTaskId(options.taskId);
   return await withDownloadProgressListener(taskId, options.onProgress, async () => {
     try {
-      const finalPath = await ipc.downloadFileToPath({ url, destPath, taskId });
+      const finalPath = await ipc.downloadFileToPath({
+        url,
+        destPath,
+        taskId,
+        ...(options.skipPolicy ? { skipPolicy: true } : {}),
+      });
       return String(finalPath || '');
     } catch (e: unknown) {
       const detail = formatUnknownError(e) || 'unknown error';
@@ -65,6 +70,7 @@ export async function downloadFileFromGoogleDrive(
   fileId: string,
   destPath: string,
   onProgress?: DownloadOptions['onProgress'],
+  options?: { skipPolicy?: boolean },
 ): Promise<string> {
   const unlisteners: Array<() => void> = [];
   if (typeof onProgress === 'function') {
@@ -78,7 +84,11 @@ export async function downloadFileFromGoogleDrive(
     unlisteners.push(unlisten);
   }
   try {
-    const finalPath = await ipc.driveDownloadToFile({ fileId, destPath });
+    const finalPath = await ipc.driveDownloadToFile({
+      fileId,
+      destPath,
+      ...(options?.skipPolicy ? { skipPolicy: true } : {}),
+    });
     return String(finalPath || '');
   } finally {
     for (const unlisten of unlisteners) {
@@ -93,25 +103,72 @@ export async function downloadFileFromGoogleDrive(
 
 const BOOTH_AUTH_WINDOW_LABEL = 'booth-auth';
 const BOOTH_LOGIN_COMPLETE_EVENT = 'booth-auth:login-complete';
+const BOOTH_CLOSED_EVENT = 'booth-auth:closed';
+const BOOTH_LOGIN_WAIT_TIMEOUT_MS = 5 * 60 * 1000;
 
-async function ensureBoothAuthWindow(): Promise<void> {
-  await ipc.ensureBoothAuthWindow();
+async function ensureBoothAuthWindow(forceReauth: boolean = false): Promise<void> {
+  await ipc.ensureBoothAuthWindow(forceReauth ? { forceReauth: true } : undefined);
 }
 
-async function prepareBoothLoginWait(): Promise<unknown> {
+async function waitForBoothLogin(ensureAuthWindow: () => Promise<void>, timeoutMs: number): Promise<unknown> {
   let resolveFn: (value: unknown) => void = NOOP_RESOLVER;
-  const done = new Promise<unknown>((resolve) => {
-    resolveFn = resolve;
-  });
-  const unlisten = await tauriEvent.listen<unknown>(BOOTH_LOGIN_COMPLETE_EVENT, (evt) => {
-    try {
-      unlisten();
-    } catch (e: unknown) {
-      void bestEffortLogError(`[booth-auth] unlisten failed: ${formatUnknownError(e)}`);
+  let rejectFn: (reason: unknown) => void = NOOP_RESOLVER;
+  let settled = false;
+  const unlisteners: Array<() => void> = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const cleanup = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
     }
+    while (unlisteners.length > 0) {
+      const fn = unlisteners.pop();
+      if (!fn) continue;
+      try {
+        fn();
+      } catch (e: unknown) {
+        void bestEffortLogError(`[booth-auth] unlisten failed: ${formatUnknownError(e)}`);
+      }
+    }
+  };
+  const done = new Promise<unknown>((resolve, reject) => {
+    resolveFn = resolve;
+    rejectFn = reject;
+  });
+  const completeListener = await tauriEvent.listen<unknown>(BOOTH_LOGIN_COMPLETE_EVENT, (evt) => {
+    if (settled) return;
+    settled = true;
+    cleanup();
     resolveFn(evt?.payload);
   });
-  return done;
+  unlisteners.push(completeListener);
+  const closedListener = await tauriEvent.listen<unknown>(BOOTH_CLOSED_EVENT, () => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    rejectFn(new Error('BOOTH login was cancelled'));
+  });
+  unlisteners.push(closedListener);
+  if (settled) {
+    cleanup();
+    return await done;
+  }
+  timer = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    rejectFn(new Error('BOOTH login timed out'));
+  }, timeoutMs);
+  try {
+    await ensureAuthWindow();
+  } catch (e: unknown) {
+    if (!settled) {
+      settled = true;
+      cleanup();
+    }
+    throw e;
+  }
+  return await done;
 }
 
 export async function closeBoothAuthWindow(): Promise<void> {
@@ -127,6 +184,8 @@ export async function downloadFileFromBoothUrl(
   destPath: string,
   options: DownloadOptions = {},
 ): Promise<string> {
+  if (!/^https:\/\//i.test(url)) throw new Error(`Only https:// is allowed (got: ${url})`);
+  if (typeof destPath !== 'string' || !destPath.trim()) throw new Error('destPath must be an existing directory');
   const taskId = createDownloadTaskId(options.taskId);
   const invokeDownload = (): Promise<string> =>
     ipc.downloadFileToPathBooth({
@@ -134,6 +193,7 @@ export async function downloadFileFromBoothUrl(
       destPath,
       taskId,
       sessionWindowLabel: BOOTH_AUTH_WINDOW_LABEL,
+      ...(options.skipPolicy ? { skipPolicy: true } : {}),
     });
   return await withDownloadProgressListener(taskId, options.onProgress, async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -142,11 +202,10 @@ export async function downloadFileFromBoothUrl(
         return String(finalPath || '');
       } catch (e: unknown) {
         const detail = formatUnknownError(e) || 'unknown error';
-        const needsAuth = detail.includes('AUTH_REQUIRED') || detail.includes('AUTH_WINDOW_MISSING');
+        const isAuthRequired = detail.includes('AUTH_REQUIRED');
+        const needsAuth = isAuthRequired || detail.includes('AUTH_WINDOW_MISSING');
         if (needsAuth && attempt === 0) {
-          const waitLogin = prepareBoothLoginWait();
-          await ensureBoothAuthWindow();
-          await waitLogin;
+          await waitForBoothLogin(() => ensureBoothAuthWindow(isAuthRequired), BOOTH_LOGIN_WAIT_TIMEOUT_MS);
           continue;
         }
         throw new Error(`downloadFileFromBoothUrl failed (url=${url}): ${detail}`, { cause: e });

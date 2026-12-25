@@ -5,6 +5,11 @@ export default function PackageGridSection({
   filteredPackages,
   pausedPackageUpdatesLoaded,
   pausedPackageUpdateIds,
+  favoritePackageIds,
+  useClassicPackageCard,
+  onToggleFavorite,
+  onFilterByAuthor,
+  highlightQuery,
   listSearch,
   onBeforeOpenDetail,
 }: PackageGridSectionProps) {
@@ -16,6 +21,11 @@ export default function PackageGridSection({
           item={item}
           isPauseStateLoaded={pausedPackageUpdatesLoaded}
           isUpdatePaused={pausedPackageUpdateIds.has(item.id)}
+          isFavorite={favoritePackageIds.has(item.id)}
+          useClassicCard={useClassicPackageCard}
+          onToggleFavorite={() => onToggleFavorite(item.id)}
+          onFilterByAuthor={onFilterByAuthor}
+          highlightQuery={highlightQuery}
           listSearch={listSearch}
           onBeforeOpenDetail={onBeforeOpenDetail}
         />

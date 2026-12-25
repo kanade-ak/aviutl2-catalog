@@ -33,6 +33,7 @@
 
 /test/
 /target/
+/.trash/
 
 *.key
 *.pem

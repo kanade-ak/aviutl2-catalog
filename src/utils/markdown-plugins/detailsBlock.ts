@@ -1,7 +1,8 @@
 import type { MarkdownExit, RuleBlock } from 'markdown-exit';
 
 const DETAILS_OPEN_RE = /^<details\b[^>]*>/i;
-const DETAILS_OPEN_LINE_RE = /^<details\b[^>]*>\s*$/i;
+const DETAILS_OPEN_LINE_RE = /^<details\b[^>]*>(?:\s*<summary\b[^>]*>[\s\S]*?<\/summary>)?\s*$/i;
+const DETAILS_SINGLE_LINE_RE = /^<details\b[^>]*>[\s\S]*<\/details>\s*$/i;
 const DETAILS_CLOSE_LINE_RE = /^<\/details>\s*$/i;
 const SUMMARY_RE = /^\s*(<summary\b[^>]*>[\s\S]*?<\/summary>)([\s\S]*)$/i;
 
@@ -62,6 +63,10 @@ function findDetailsEndLine(state: Parameters<RuleBlock>[0], startLine: number, 
       continue;
     }
 
+    if (DETAILS_SINGLE_LINE_RE.test(lineText)) {
+      if (depth === 0) return line + 1;
+      continue;
+    }
     if (DETAILS_OPEN_LINE_RE.test(lineText)) {
       depth += 1;
       continue;
@@ -84,7 +89,7 @@ const detailsBlockRule: RuleBlock = (state, startLine, endLine, silent) => {
   if (state.src.charCodeAt(pos) !== 0x3c) return false;
 
   const lineText = state.src.slice(pos, max);
-  if (!DETAILS_OPEN_LINE_RE.test(lineText)) return false;
+  if (!DETAILS_OPEN_LINE_RE.test(lineText) && !DETAILS_SINGLE_LINE_RE.test(lineText)) return false;
 
   const nextLine = findDetailsEndLine(state, startLine, endLine);
   if (nextLine < 0) return false;

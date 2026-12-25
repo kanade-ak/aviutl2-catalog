@@ -18,6 +18,7 @@ export interface InstallStatusSectionProps {
 export interface ExistingDetailsSectionProps {
   aviutlRoot: string;
   portable: boolean;
+  portableModeMismatch: boolean;
   savingInstallDetails: boolean;
   canProceed: boolean;
   onAviutlRootChange: (value: string) => void;
@@ -30,6 +31,7 @@ export interface ExistingDetailsSectionProps {
 export interface InstallDetailsSectionProps {
   installDir: string;
   portable: boolean;
+  portableModeMismatch: boolean;
   savingInstallDetails: boolean;
   canProceed: boolean;
   coreProgressRatio: number;

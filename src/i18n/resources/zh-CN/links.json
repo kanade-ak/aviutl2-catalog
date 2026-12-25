@@ -40,7 +40,7 @@
     },
     "support-feedback": {
       "title": "反馈",
-      "description": "提交问题报告、改进建议及咨询的表单"
+      "description": "提交问题报告的表单（将打开 GitHub 的 Issue 创建页面）"
     },
     "support-register": {
       "title": "包注册",

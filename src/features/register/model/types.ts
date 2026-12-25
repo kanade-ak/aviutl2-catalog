@@ -77,30 +77,9 @@ export interface RegisterInstallerState {
   githubRepo: string;
   githubPattern: string;
   googleDriveId: string;
+  downloadSha256: string;
   installSteps: RegisterInstallStep[];
   uninstallSteps: RegisterUninstallStep[];
-}
-
-export interface RegisterLocalizedContentForm {
-  name: string;
-  author: string;
-  originalAuthor: string;
-  deprecationEnabled: boolean;
-  deprecationMessage: string;
-  type: string;
-  summary: string;
-  descriptionText: string;
-  descriptionPath: string;
-  descriptionMode: RegisterDescriptionMode;
-  descriptionUrl: string;
-  changelogMode: RegisterDescriptionMode;
-  changelogUrl: string;
-  changelogPath: string;
-  changelogText: string;
-  noticePath: string;
-  noticeText: string;
-  licenses: RegisterLicense[];
-  tagsText: string;
 }
 
 export interface RegisterPackageForm {
@@ -108,7 +87,6 @@ export interface RegisterPackageForm {
   legacyId: string;
   packageRole: CatalogPackageRole;
   addedAt: string;
-  sourceLocale: string;
   name: string;
   author: string;
   originalAuthor: string;
@@ -121,22 +99,10 @@ export interface RegisterPackageForm {
   descriptionPath: string;
   descriptionMode: RegisterDescriptionMode;
   descriptionUrl: string;
-  changelogMode: RegisterDescriptionMode;
-  changelogUrl: string;
-  changelogPath: string;
-  changelogText: string;
-  noticePath: string;
-  noticeText: string;
   packagePageUrl: string;
   licenses: RegisterLicense[];
   tagsText: string;
   relationRequiresText: string;
-  relationRecommendsText: string;
-  relationConflictsText: string;
-  relationSimilarText: string;
-  relationReplacesText: string;
-  relationForkOfText: string;
-  localizedContents: Record<string, RegisterLocalizedContentForm>;
   installer: RegisterInstallerState;
   versions: RegisterVersion[];
   images: RegisterImageState;
@@ -161,6 +127,7 @@ export interface RegisterCatalogItem {
   packageRole: string;
   name: string;
   author: string;
+  originalAuthor?: string;
   summary: string;
   typeLabel?: string;
   tags: string[];

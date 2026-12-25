@@ -1,5 +1,9 @@
 export function isWindowsAbsolutePath(value: string): boolean {
-  return /^[A-Za-z]:[\\/]/.test(value);
+  return /^[A-Za-z]:[\\/]/.test(value) || /^\\\\[^\\/]/.test(value);
+}
+
+export function isAbsoluteLocalPath(value: string): boolean {
+  return isWindowsAbsolutePath(value) || /^[\\/]/.test(value);
 }
 
 export function isUrlLike(value: string): boolean {
@@ -25,34 +29,39 @@ export function joinPath(base: string, ...segments: string[]): string {
 }
 
 export function normalizeLocalPathSegments(path: string): string {
-  const separator = isWindowsAbsolutePath(path) || path.includes('\\') ? '\\' : '/';
-  const normalized = path.replace(/[\\/]+/g, separator);
-  const drivePrefix = separator === '\\' ? normalized.match(/^[A-Za-z]:\\?/)?.[0] || '' : '';
-  const rootPrefix = !drivePrefix && normalized.startsWith(separator) ? separator : '';
-  const prefix = drivePrefix || rootPrefix;
-  const rest = prefix ? normalized.slice(prefix.length) : normalized;
+  // 区切りをまとめる前に UNC のサーバー名と共有名をルートとして切り出す。
+  const unc = path.match(/^[\\/]{2}([^\\/]+)[\\/]+([^\\/]+)/);
+  const separator = unc || isWindowsAbsolutePath(path) || path.includes('\\') ? '\\' : '/';
+  const root = unc ?? path.match(/^(?:[A-Za-z]:)?[\\/]/);
+  const prefix = unc ? `\\\\${unc[1]}\\${unc[2]}` : (root?.[0] ?? '').replace(/[\\/]/g, separator);
+  const rest = path.slice(root?.[0].length ?? 0).replace(/[\\/]+/g, separator);
   const parts: string[] = [];
 
   for (const part of rest.split(separator)) {
-    if (!part || part === '.') {
-      continue;
-    }
+    if (!part || part === '.') continue;
     if (part === '..') {
-      if (parts.length > 0 && parts[parts.length - 1] !== '..') {
-        parts.pop();
-      } else if (!prefix) {
-        parts.push(part);
-      }
+      if (parts.length > 0 && parts[parts.length - 1] !== '..') parts.pop();
+      else if (!prefix) parts.push(part);
       continue;
     }
     parts.push(part);
   }
 
-  const normalizedPrefix = drivePrefix ? drivePrefix.replace(/[\\/]?$/, separator) : rootPrefix;
-  return `${normalizedPrefix}${parts.join(separator)}` || '.';
+  if (!parts.length) return prefix || '.';
+  return `${prefix}${unc ? separator : ''}${parts.join(separator)}`;
 }
 
 export function dirnamePath(path: string): string {
+  if (isUrlLike(path)) {
+    try {
+      const url = new URL(path);
+      url.search = '';
+      url.hash = '';
+      return new URL('.', url).toString();
+    } catch {
+      return path;
+    }
+  }
   const normalized = path.replace(/\//g, '\\');
   const lastBackslashIndex = normalized.lastIndexOf('\\');
   if (lastBackslashIndex >= 0) {
@@ -69,9 +78,13 @@ export function resolvePathOrUrl(basePathOrUrl: string, relativePathOrUrl: strin
   if (!basePathOrUrl || isWindowsAbsolutePath(relativePathOrUrl)) {
     return relativePathOrUrl;
   }
-  return isUrlLike(basePathOrUrl)
-    ? resolveUrl(basePathOrUrl, relativePathOrUrl)
-    : joinPath(basePathOrUrl, relativePathOrUrl);
+  if (isUrlLike(basePathOrUrl)) {
+    return resolveUrl(basePathOrUrl, relativePathOrUrl);
+  }
+  if (/^[\\/]/.test(relativePathOrUrl)) {
+    return relativePathOrUrl;
+  }
+  return joinPath(basePathOrUrl, relativePathOrUrl);
 }
 
 export function resolveLocalAssetBasePath(path: string): string {

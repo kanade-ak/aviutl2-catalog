@@ -24,7 +24,10 @@
     "deleteDraftAria": "Delete temporary draft for {{id}}",
     "noDrafts": "There are no pending packages.",
     "searchPlaceholder": "Search packages...",
-    "unknownAuthor": "Unknown author"
+    "unknownAuthor": "Unknown author",
+    "targetOnlyBadge": "Selected authors only",
+    "targetPackagesHeading": "Selected Authors / Registrants ({{count}})",
+    "otherPackagesHeading": "Other Packages ({{count}})"
   },
   "submitBar": {
     "guide": "Guide",
@@ -36,6 +39,7 @@
   },
   "preview": {
     "title": "Preview",
+    "openFullPreview": "Open Full Preview",
     "switchToLight": "Switch to Light Mode",
     "switchToDark": "Switch to Dark Mode",
     "fallbackName": "Package Name",
@@ -92,6 +96,31 @@
     "installerDetectIncomplete": "The detected version is missing or marked as unknown, so the test cannot be treated as complete.",
     "installerTestFailed": "Install test failed.\n\n{{detail}}",
     "uninstallerMissingTarget": "The removal target could not be found, so the test could not be completed.",
-    "uninstallerTestFailed": "Removal test failed.\n\n{{detail}}"
+    "uninstallerTestFailed": "Removal test failed.\n\n{{detail}}",
+    "installerVersionMismatch": "Detected version ({{detected}}) does not match the latest version ({{expected}}).",
+    "uninstallerFilesRemaining": "Version-tracked files still remain in the test folder after the removal test.",
+    "syncUninstallNoCopySteps": "Could not generate uninstall steps because no copy steps are defined.",
+    "jsonExportFailed": "Failed to copy JSON: {{detail}}",
+    "submitBlockedOfficialRepo": "Safety guard blocked direct PR submission to the official repository ({{repo}}).",
+    "submitTimeout": "Submission request timed out ({{seconds}}s).",
+    "deriveUninstallDirCopyFromVersions": "Filled delete targets for directory copy ({{from}} -> {{to}}) from the latest version's file list. Add any other installed files manually.",
+    "deriveUninstallDirCopyManual": "Cannot auto-generate delete paths for directory copy ({{from}} -> {{to}}) because its contents are copied directly into the destination. Run ZIP analysis or specify delete targets manually.",
+    "packageFileEmpty": "No files were found to analyze.",
+    "packageFileUrlRequired": "Enter a download URL to analyze.",
+    "packageFileUrlHttps": "Enter a download URL starting with https://.",
+    "packageFileSelectAtLeastOne": "Select at least one target file to apply.",
+    "packageFileSourceLocal": "Local file",
+    "packageFileSourceDirectUrl": "Direct URL",
+    "packageFilePickerTitle": "Select package file (ZIP / single plugin or script)",
+    "packageFilePickerFilter": "Packages / Plugins / Scripts",
+    "packageFilePickerAllFiles": "All files",
+    "packageFileAppliedInstallSteps": "{{count}} install step(s)",
+    "packageFileAppliedUninstallSteps": "{{count}} uninstall step(s)",
+    "packageFileAppliedVersionFiles": "{{count}} version file(s) (xxh128 computed)",
+    "packageFileAppliedSummary": "Applied: {{parts}}",
+    "packageFileAppliedNone": "No items selected to apply.",
+    "versionHashRecalcNotFound": "Target files were not found in the install folder: {{paths}}",
+    "versionHashRecalcPartial": "Updated {{count}} file(s) (missing: {{paths}})",
+    "versionHashRecalcFailed": "Failed to recalculate hashes: {{detail}}"
   }
 }

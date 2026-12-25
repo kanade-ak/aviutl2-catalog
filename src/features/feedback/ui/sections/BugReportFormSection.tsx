@@ -1,10 +1,8 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { BUG_FIELDS } from '../../model/fieldNames';
 import FeedbackVisibilityBadge from '../components/FeedbackVisibilityBadge';
-import FeedbackAttachmentSection from './FeedbackAttachmentSection';
 import FeedbackBasicFieldsSection from './FeedbackBasicFieldsSection';
 import FeedbackEnvironmentSection from './FeedbackEnvironmentSection';
-import FeedbackLogSection from './FeedbackLogSection';
 import type { BugReportFormSectionProps } from '../types';
 import { layout, surface, text } from '@/components/ui/_styles';
 import { cn } from '@/lib/cn';
@@ -16,12 +14,9 @@ export default function BugReportFormSection({
   loadingDiag,
   appVersion,
   pluginsCount,
+  installedPackageGroups,
   device,
-  appLog,
-  attachments,
   onBugChange,
-  onFilesChange,
-  onRemoveAttachment,
 }: BugReportFormSectionProps) {
   const { t } = useTranslation('feedback');
   return (
@@ -52,24 +47,13 @@ export default function BugReportFormSection({
       />
 
       <div className={surface.sectionTopBorder}>
-        <FeedbackAttachmentSection
-          attachments={attachments}
-          onFilesChange={onFilesChange}
-          onRemoveAttachment={onRemoveAttachment}
-          label={t('attachments.label')}
-        />
         <FeedbackEnvironmentSection
           bug={bug}
           loading={loadingDiag}
           appVersion={appVersion}
           pluginsCount={pluginsCount}
+          installedPackageGroups={installedPackageGroups}
           device={device}
-          onBugChange={onBugChange}
-        />
-        <FeedbackLogSection
-          loading={loadingDiag}
-          includeLog={bug.includeLog}
-          appLog={appLog}
           onBugChange={onBugChange}
         />
       </div>

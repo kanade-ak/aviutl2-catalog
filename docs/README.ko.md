@@ -10,15 +10,14 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-Only-0078D6">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Neosku/aviutl2-catalog">
+  <a href="https://github.com/kanade-ak/aviutl2-catalog/releases/latest">
+    <img src="https://img.shields.io/github/v/release/kanade-ak/aviutl2-catalog">
   </a>
-  <img src="https://img.shields.io/winget/v/Neosku.AviUtl2-Catalog">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/downloads/Neosku/aviutl2-catalog/total">
+  <a href="https://github.com/kanade-ak/aviutl2-catalog/releases/latest">
+    <img src="https://img.shields.io/github/downloads/kanade-ak/aviutl2-catalog/total">
   </a>
-  <img src="https://img.shields.io/github/license/Neosku/aviutl2-catalog">
-  <img src="https://img.shields.io/github/last-commit/Neosku/aviutl2-catalog">
+  <img src="https://img.shields.io/github/license/kanade-ak/aviutl2-catalog">
+  <img src="https://img.shields.io/github/last-commit/kanade-ak/aviutl2-catalog">
 </p>
 
 <p align="center">
@@ -125,16 +124,8 @@
 
 ### 수동 설치(권장)
 
-1. https://github.com/Neosku/aviutl2-catalog/releases/latest 에서 최신 버전을 다운로드
+1. https://github.com/kanade-ak/aviutl2-catalog/releases/latest 에서 최신 버전을 다운로드
 2. 다운로드한 설치 파일(`.exe`)을 실행
-
-### Winget
-
-Winget 등록 또는 반영이 늦어질 수 있습니다. 최신 버전이 보이지 않으면 수동 설치를 이용해 주세요.
-
-```powershell
-winget install --id Neosku.AviUtl2-Catalog -e
-```
 
 ## 업데이트
 

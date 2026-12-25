@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as tauriShell from '@tauri-apps/plugin-shell';
+import { openExternalLink } from '@/utils/externalLink';
+import { getActiveProfileIdSync, useAviutl2ProfilesStore } from '@/utils/aviutl2Profiles';
 import { useCatalog } from '@/utils/catalogStore';
 import { logError } from '@/utils/logging';
 import { normalize } from '@/utils/text';
 import { exportNiconiCommonsIdsFromSelectedItems } from '../../model/export';
 import {
-  buildDeselectedIds,
   buildInitialSelectedMap,
   buildSelectedNiconiCommonsIds,
   isInstalledNiconiCommonsItem,
   loadDeselectedNiconiCommonsIds,
+  mergeDeselectedNiconiCommonsIds,
   saveDeselectedNiconiCommonsIds,
 } from '../../model/selection';
 import type { CopyState, EligibleItem, SelectedMap } from '../../model/types';
@@ -19,13 +20,15 @@ const EMPTY_COPY_STATE: CopyState = { ok: false, count: 0 };
 
 export default function useNiconiCommonsPage() {
   const { i18n } = useTranslation();
-  const { items } = useCatalog();
+  const { items, loading } = useCatalog();
+  const { activeProfileId } = useAviutl2ProfilesStore();
   const skipPersistRef = useRef(true);
 
   const [query, setQuery] = useState('');
   const [selectedMap, setSelectedMap] = useState<SelectedMap>({});
   const [copyState, setCopyState] = useState<CopyState>(EMPTY_COPY_STATE);
 
+  // 起動時出力と対象を統一し非表示 (ブロック) 設定でもニコニコモンズ一覧と除外設定は隠さない
   const eligibleItems = useMemo((): EligibleItem[] => {
     return items.filter(isInstalledNiconiCommonsItem);
   }, [items]);
@@ -57,7 +60,7 @@ export default function useNiconiCommonsPage() {
   }, [eligibleItems]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || loading) return;
     if (skipPersistRef.current) {
       skipPersistRef.current = false;
       return;
@@ -67,11 +70,16 @@ export default function useNiconiCommonsPage() {
     );
     if (!selectionInitialized) return;
 
-    saveDeselectedNiconiCommonsIds(buildDeselectedIds(eligibleItems, selectedMap));
-    void exportNiconiCommonsIdsFromSelectedItems(eligibleItems, selectedMap).catch((error: unknown) => {
-      void logError(`[niconi-commons] export failed: ${String(error)}`);
-    });
-  }, [eligibleItems, selectedMap]);
+    const expectedProfileId = (activeProfileId || getActiveProfileIdSync()).trim();
+    saveDeselectedNiconiCommonsIds(
+      mergeDeselectedNiconiCommonsIds(loadDeselectedNiconiCommonsIds(), eligibleItems, selectedMap),
+    );
+    void exportNiconiCommonsIdsFromSelectedItems(eligibleItems, selectedMap, expectedProfileId || undefined).catch(
+      (error: unknown) => {
+        void logError(`[niconi-commons] export failed: ${String(error)}`);
+      },
+    );
+  }, [activeProfileId, eligibleItems, loading, selectedMap]);
 
   const selectedIds = useMemo(() => {
     return buildSelectedNiconiCommonsIds(eligibleItems, selectedMap);
@@ -129,7 +137,7 @@ export default function useNiconiCommonsPage() {
 
   const onOpenGuide = useCallback(async () => {
     try {
-      await tauriShell.open('https://qa.nicovideo.jp/faq/show/863');
+      await openExternalLink('https://qa.nicovideo.jp/faq/show/863');
     } catch {}
   }, []);
 

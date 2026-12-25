@@ -49,7 +49,8 @@ export default function RegisterJsonImportDialog({
             >
               template.json
             </a>{' '}
-            {t('jsonImport.description')}
+            （v1 形式）の JSON を貼り付けてください。一致する項目は部分上書きし、未一致の id は新規追加します。
+            複数パッケージの配列も取り込めます。
           </p>
           <textarea
             value={value}

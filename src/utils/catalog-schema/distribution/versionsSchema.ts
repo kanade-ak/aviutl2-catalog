@@ -7,7 +7,7 @@ export const catalogVersionsPackageSchema = z.object({
 
 export const catalogVersionsSchema = z.object({
   schemaVersion: z.number().int().nonnegative(),
-  generatedAt: generatedAtSchema,
+  generatedAt: generatedAtSchema.optional(),
   packages: z.record(catalogPackageIdSchema, catalogVersionsPackageSchema),
 });
 

@@ -1,6 +1,7 @@
 import { normalizeUiLocale, type SupportedUiLocale } from '@/i18n/uiLocale';
+import { resolveCatalogSource, toCatalogSourceSettings, type CatalogSourceKind } from './catalogSource';
 import { ipc } from './invokeIpc';
-import { getSettings, type AppSettings } from './settings';
+import { getSettingsStrict, type AppSettings } from './settings';
 
 export const DEFAULT_APP_THEME = 'darkmode';
 
@@ -12,6 +13,13 @@ export interface AppSettingsDraft {
   packageStateOptOut?: boolean | null;
   localModeEnabled?: boolean | null;
   localManifestPath?: string | null;
+  catalogSourceKind?: CatalogSourceKind | null;
+  catalogRepository?: string | null;
+  catalogRef?: string | null;
+  catalogLocalIndexPath?: string | null;
+  catalogCommitSha?: string | null;
+  operationLockToken?: string | null;
+  initSetupCompleted?: boolean | null;
 }
 
 interface UpdateAppSettingsPayload {
@@ -22,6 +30,14 @@ interface UpdateAppSettingsPayload {
   packageStateOptOut: boolean;
   localModeEnabled: boolean;
   localManifestPath: string;
+  catalogSourceKind: CatalogSourceKind;
+  catalogRepository: string;
+  catalogRef: string;
+  catalogLocalIndexPath: string;
+  catalogIndexUrl: string;
+  catalogCommitSha: string;
+  operationLockToken?: string;
+  initSetupCompleted?: boolean;
 }
 
 export function normalizeTheme(value: unknown): string {
@@ -31,9 +47,24 @@ export function normalizeTheme(value: unknown): string {
 export function resolveAppSettingsUpdate(
   draft: AppSettingsDraft,
   persisted: AppSettings = {},
-): UpdateAppSettingsPayload | null {
+): UpdateAppSettingsPayload {
   const aviutl2Root = String(draft.aviutl2Root ?? persisted.aviutl2_root ?? '').trim();
-  if (!aviutl2Root) return null;
+  const legacyLocal = draft.localModeEnabled ?? persisted.local_mode_enabled;
+  const source = resolveCatalogSource({
+    ...persisted,
+    catalog_source_kind:
+      draft.catalogSourceKind ??
+      (persisted.catalog_source_kind || undefined) ??
+      (legacyLocal === undefined ? undefined : legacyLocal ? 'local' : 'official'),
+    catalog_repository: draft.catalogRepository ?? persisted.catalog_repository,
+    catalog_ref: draft.catalogRef ?? persisted.catalog_ref,
+    catalog_local_index_path:
+      draft.catalogLocalIndexPath ??
+      persisted.catalog_local_index_path ??
+      (legacyLocal ? (draft.localManifestPath ?? persisted.local_manifest_path) : undefined),
+    catalog_commit_sha: draft.catalogCommitSha ?? persisted.catalog_commit_sha,
+  });
+  const sourceSettings = toCatalogSourceSettings(source);
 
   return {
     aviutl2Root,
@@ -41,14 +72,21 @@ export function resolveAppSettingsUpdate(
     theme: normalizeTheme(draft.theme ?? persisted.theme),
     locale: normalizeUiLocale(draft.locale ?? persisted.locale),
     packageStateOptOut: Boolean(draft.packageStateOptOut ?? persisted.package_state_opt_out),
-    localModeEnabled: Boolean(draft.localModeEnabled ?? persisted.local_mode_enabled),
-    localManifestPath: String(draft.localManifestPath ?? persisted.local_manifest_path ?? '').trim(),
+    localModeEnabled: false,
+    localManifestPath: '',
+    catalogSourceKind: sourceSettings.catalog_source_kind,
+    catalogRepository: sourceSettings.catalog_repository,
+    catalogRef: sourceSettings.catalog_ref,
+    catalogLocalIndexPath: sourceSettings.catalog_local_index_path,
+    catalogIndexUrl: sourceSettings.catalog_index_url,
+    catalogCommitSha: sourceSettings.catalog_commit_sha,
+    operationLockToken: draft.operationLockToken?.trim() || undefined,
+    ...(typeof draft.initSetupCompleted === 'boolean' ? { initSetupCompleted: draft.initSetupCompleted } : {}),
   };
 }
 
 export async function updateAppSettings(draft: AppSettingsDraft): Promise<boolean> {
-  const payload = resolveAppSettingsUpdate(draft, await getSettings());
-  if (!payload) return false;
+  const payload = resolveAppSettingsUpdate(draft, await getSettingsStrict());
   await ipc.updateSettings(payload);
   return true;
 }

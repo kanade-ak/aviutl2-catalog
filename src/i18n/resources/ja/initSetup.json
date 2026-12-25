@@ -25,6 +25,8 @@
     "portable": "ポータブル",
     "standardDescription": "プラグインやスクリプトを ProgramData に導入します",
     "portableDescription": "プラグインやスクリプトを aviutl2.exe と同じ階層にある data フォルダに導入します",
+    "portableMismatchWarning": "指定フォルダ内に data フォルダが見つかりました。AviUtl2 本体は自動でポータブルモード動作になるため、ポータブルを選択してください。",
+    "switchToPortable": "ポータブルを選択",
     "existing": {
       "title": "フォルダの指定",
       "description": "インストール済みの AviUtl2 フォルダを選択してください",

@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/ui/Button';
-import { GripVertical, Plus } from 'lucide-react';
+import { GripVertical, Plus, RefreshCw } from 'lucide-react';
 import { UNINSTALL_ACTION_OPTIONS } from '../../model/form';
 import type { PackageInstallerSectionProps } from '../types';
 import ActionDropdown from '../components/ActionDropdown';
@@ -19,6 +19,7 @@ type UninstallStepsSectionProps = Pick<
   | 'removeUninstallStep'
   | 'startHandleDrag'
   | 'updateUninstallStep'
+  | 'onSyncUninstallFromInstall'
 >;
 
 export default function UninstallStepsSection({
@@ -28,6 +29,7 @@ export default function UninstallStepsSection({
   removeUninstallStep,
   startHandleDrag,
   updateUninstallStep,
+  onSyncUninstallFromInstall,
 }: UninstallStepsSectionProps) {
   const { t } = useTranslation(['register', 'common']);
   const uninstallActionOptions = useMemo(
@@ -42,10 +44,22 @@ export default function UninstallStepsSection({
     <div className="space-y-4">
       <div className={layout.rowBetweenWrapGap2}>
         <h3 className={text.titleBaseBold}>{t('installer.uninstallSteps')}</h3>
-        <Button variant="plain" size="none" type="button" className={action.stepAddButton} onClick={addUninstallStep}>
-          <Plus size={14} />
-          <span>{t('installer.addStep')}</span>
-        </Button>
+        <div className={layout.wrapItemsGap2}>
+          <Button
+            variant="plain"
+            size="none"
+            type="button"
+            className={action.stepAddButton}
+            onClick={onSyncUninstallFromInstall}
+          >
+            <RefreshCw size={14} />
+            <span>コピー手順から生成</span>
+          </Button>
+          <Button variant="plain" size="none" type="button" className={action.stepAddButton} onClick={addUninstallStep}>
+            <Plus size={14} />
+            <span>{t('installer.addStep')}</span>
+          </Button>
+        </div>
       </div>
       <div className="space-y-3" ref={uninstallListRef}>
         {installer.uninstallSteps.map((step, idx) => {

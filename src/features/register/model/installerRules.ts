@@ -1,6 +1,10 @@
 import type { InstallerInstallAction, InstallerSource, InstallerUninstallAction } from '@/utils/installer/types';
+import { formatCommandLineArgs, splitCommandLineArgs } from '@/utils/customShortcuts';
+import { hasUnsafePathSegments } from '@/utils/installer/fs-ops';
 import { i18n } from '@/i18n';
-import type { RegisterInstallStep, RegisterInstallerState, RegisterUninstallStep } from './types';
+import { basename, isHttpsUrl, isValidBoothUrl } from './helpers';
+import type { AnalyzedZipPackage } from './zipPackageImport';
+import type { RegisterInstallStep, RegisterInstallerState, RegisterUninstallStep, RegisterVersion } from './types';
 
 type InstallActionRule = {
   special?: boolean;
@@ -29,16 +33,68 @@ export const uninstallActionRules: Record<string, UninstallActionRule> = {
   run: { requiresPath: true, supportsElevate: true },
 };
 
-export type InstallerSourceIssue = 'missing' | 'directUrl' | 'booth' | 'githubRelease' | 'googleDrive' | null;
+export type InstallerSourceIssue =
+  | 'missing'
+  | 'directUrl'
+  | 'booth'
+  | 'githubRelease'
+  | 'githubPatternInvalid'
+  | 'googleDrive'
+  | null;
 
-export type InstallerStepIssue = 'unsupported' | 'path' | 'from_to' | 'elevate' | null;
+export type InstallerStepIssue =
+  | 'unsupported'
+  | 'path'
+  | 'from_to'
+  | 'copy_wildcard'
+  | 'elevate'
+  | 'unsafe_path'
+  | 'invalid_args'
+  | null;
 
-function parseArgsText(argsText: string): string[] {
-  if (!argsText) return [];
-  return argsText
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
+const GITHUB_SEGMENT_RE = /^[A-Za-z0-9_.-]+$/;
+const GOOGLE_DRIVE_ID_RE = /^[A-Za-z0-9_-]+$/;
+
+export function hasUnbalancedQuotes(argsText: string): boolean {
+  const input = String(argsText || '');
+  let inQuotes = false;
+  let i = 0;
+  while (i < input.length) {
+    const ch = input[i];
+    if (ch === '\\') {
+      let slashCount = 0;
+      while (i < input.length && input[i] === '\\') {
+        slashCount += 1;
+        i += 1;
+      }
+      if (i < input.length && input[i] === '"') {
+        if (slashCount % 2 === 1) {
+          i += 1;
+        }
+        continue;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      if (inQuotes && i + 1 < input.length && input[i + 1] === '"') {
+        i += 2;
+        continue;
+      }
+      inQuotes = !inQuotes;
+    }
+    i += 1;
+  }
+  return inQuotes;
+}
+
+// コマンドライン引数はカンマ分割せず Windows CommandLineToArgvW 互換で安全に往復変換する
+export function parseArgsText(argsText: string): string[] {
+  return splitCommandLineArgs(argsText);
+}
+
+export function formatArgsText(args: readonly string[] | undefined): string {
+  if (!Array.isArray(args) || args.length === 0) return '';
+  return formatCommandLineArgs(args);
 }
 
 export function normalizeInstallStepState(step: RegisterInstallStep): RegisterInstallStep {
@@ -96,18 +152,29 @@ export function resetUninstallStepForAction(step: RegisterUninstallStep, action:
 
 export function getInstallerSourceIssue(installer: RegisterInstallerState): InstallerSourceIssue {
   if (installer.sourceType === 'directUrl') {
-    return installer.directUrl.trim() ? null : 'directUrl';
+    return isHttpsUrl(installer.directUrl) ? null : 'directUrl';
   }
   if (installer.sourceType === 'booth') {
-    return installer.boothUrl.trim() ? null : 'booth';
+    return isValidBoothUrl(installer.boothUrl) ? null : 'booth';
   }
   if (installer.sourceType === 'githubRelease') {
-    return installer.githubOwner.trim() && installer.githubRepo.trim() && installer.githubPattern.trim()
-      ? null
-      : 'githubRelease';
+    const owner = installer.githubOwner.trim();
+    const repo = installer.githubRepo.trim();
+    const pattern = installer.githubPattern.trim();
+    if (!owner || !repo || !pattern || !GITHUB_SEGMENT_RE.test(owner) || !GITHUB_SEGMENT_RE.test(repo)) {
+      return 'githubRelease';
+    }
+    try {
+      const compiled = new RegExp(pattern);
+      if (!compiled) return 'githubPatternInvalid';
+    } catch {
+      return 'githubPatternInvalid';
+    }
+    return null;
   }
   if (installer.sourceType === 'googleDrive') {
-    return installer.googleDriveId.trim() ? null : 'googleDrive';
+    const id = installer.googleDriveId.trim();
+    return id && GOOGLE_DRIVE_ID_RE.test(id) ? null : 'googleDrive';
   }
   return 'missing';
 }
@@ -116,7 +183,8 @@ export function buildInstallerSource(installer: RegisterInstallerState): Install
   const issue = getInstallerSourceIssue(installer);
   if (issue === 'directUrl') throw new Error(i18n.t('register:errors.installerSourceDirectRequired'));
   if (issue === 'booth') throw new Error(i18n.t('register:errors.installerSourceBoothRequired'));
-  if (issue === 'githubRelease') throw new Error(i18n.t('register:errors.installerSourceGithubRequired'));
+  if (issue === 'githubRelease' || issue === 'githubPatternInvalid')
+    throw new Error(i18n.t('register:errors.installerSourceGithubRequired'));
   if (issue === 'googleDrive') throw new Error(i18n.t('register:errors.installerSourceGoogleDriveRequired'));
   if (issue === 'missing') throw new Error(i18n.t('register:errors.installerSourceRequired'));
 
@@ -151,7 +219,18 @@ function getInstallStepIssueFromNormalized(step: RegisterInstallStep): Installer
   if (!rule || !isKnownInstallAction(action)) return 'unsupported';
   if (rule.requiresPath && !step.path.trim()) return 'path';
   if (rule.requiresFromTo && (!step.from.trim() || !step.to.trim())) return 'from_to';
+  if (action === 'copy' && (/[*?]/.test(step.from) || /[*?]/.test(step.to))) return 'copy_wildcard';
   if (!rule.supportsElevate && step.elevate) return 'elevate';
+  if (
+    (step.path.trim() && hasUnsafePathSegments(step.path)) ||
+    (step.from.trim() && hasUnsafePathSegments(step.from)) ||
+    (step.to.trim() && hasUnsafePathSegments(step.to))
+  ) {
+    return 'unsafe_path';
+  }
+  if (action === 'run' && hasUnbalancedQuotes(step.argsText)) {
+    return 'invalid_args';
+  }
   return null;
 }
 
@@ -166,6 +245,12 @@ function getUninstallStepIssueFromNormalized(step: RegisterUninstallStep): Insta
   if (!rule || !isKnownUninstallAction(action)) return 'unsupported';
   if (rule.requiresPath && !step.path.trim()) return 'path';
   if (!rule.supportsElevate && step.elevate) return 'elevate';
+  if (step.path.trim() && hasUnsafePathSegments(step.path)) {
+    return 'unsafe_path';
+  }
+  if (action === 'run' && hasUnbalancedQuotes(step.argsText)) {
+    return 'invalid_args';
+  }
   return null;
 }
 
@@ -186,7 +271,10 @@ export function serializeInstallStep(step: RegisterInstallStep): InstallerInstal
     throw new Error(i18n.t('register:errors.actionRequiresPath', { action: action || 'install' }));
   }
   if (issue === 'from_to') throw new Error(i18n.t('register:errors.copyActionRequiresFromTo'));
+  if (issue === 'copy_wildcard') throw new Error(i18n.t('register:validation.copyWildcardUnsupported'));
   if (issue === 'elevate') throw new Error(i18n.t('register:errors.elevateRunOnly'));
+  if (issue === 'unsafe_path') throw new Error(i18n.t('register:validation.unsafePath'));
+  if (issue === 'invalid_args') throw new Error(i18n.t('register:validation.invalidRunArgs'));
 
   const path = normalized.path.trim();
   const from = normalized.from.trim();
@@ -228,6 +316,8 @@ export function serializeUninstallStep(step: RegisterUninstallStep): InstallerUn
     throw new Error(i18n.t('register:errors.actionRequiresPath', { action: action || 'uninstall' }));
   }
   if (issue === 'elevate') throw new Error(i18n.t('register:errors.elevateRunOnly'));
+  if (issue === 'unsafe_path') throw new Error(i18n.t('register:validation.unsafePath'));
+  if (issue === 'invalid_args') throw new Error(i18n.t('register:validation.invalidRunArgs'));
 
   const path = normalized.path.trim();
   if (action === 'delete') {
@@ -240,4 +330,118 @@ export function serializeUninstallStep(step: RegisterUninstallStep): InstallerUn
     ...(args.length ? { args } : {}),
     ...(normalized.elevate ? { elevate: true } : {}),
   };
+}
+
+export interface DerivedUninstallStepsResult {
+  steps: Array<Omit<RegisterUninstallStep, 'key'>>;
+  warnings: string[];
+}
+
+function looksLikeFileLeaf(leaf: string): boolean {
+  if (!leaf || leaf.startsWith('{') || leaf === '.' || leaf === '..') return false;
+  return /\.[^./\\]+$/.test(leaf);
+}
+
+/** copy ステップから delete 手順を生成する。ディレクトリコピーは Rust の copy_item と同じくフォルダ自体ではなく中身ファイルへ展開する */
+export function deriveUninstallStepsFromInstallSteps(args: {
+  installSteps: readonly RegisterInstallStep[];
+  analyzedZip?: AnalyzedZipPackage | null;
+  versions?: readonly RegisterVersion[];
+}): DerivedUninstallStepsResult {
+  const copySteps = args.installSteps.filter((step) => step.action === 'copy' && step.from.trim() && step.to.trim());
+  const seen = new Set<string>();
+  const steps: Array<Omit<RegisterUninstallStep, 'key'>> = [];
+  const warnings: string[] = [];
+
+  const pushDeletePath = (targetPath: string) => {
+    const cleaned = targetPath.trim();
+    if (!cleaned) return;
+    const key = cleaned.replace(/\\/g, '/').toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    steps.push({
+      action: 'delete',
+      path: cleaned,
+      argsText: '',
+      elevate: false,
+    });
+  };
+
+  const latestVersionFiles = (args.versions?.at(-1)?.files ?? [])
+    .map((file) => file.path.trim().replace(/\\/g, '/'))
+    .filter(Boolean);
+
+  for (const step of copySteps) {
+    const fromTrimmed = step.from.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+    const toTrimmed = step.to.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+    const tmpPrefixMatch = fromTrimmed.match(/^\{tmp\}(?:\/(.*))?$/i);
+    const archiveRel = tmpPrefixMatch ? (tmpPrefixMatch[1] || '').replace(/^\/+|\/+$/g, '') : null;
+
+    if (args.analyzedZip && archiveRel !== null) {
+      const normalizedRelLower = archiveRel.toLowerCase();
+      if (!normalizedRelLower) {
+        for (const item of args.analyzedZip.items) {
+          pushDeletePath(`${toTrimmed}/${item.archivePath}`);
+        }
+        continue;
+      }
+      const exactFile = args.analyzedZip.items.find((item) => item.archivePath.toLowerCase() === normalizedRelLower);
+      if (exactFile) {
+        const leaf = basename(exactFile.archivePath);
+        const alreadyEndsWithLeaf = Boolean(leaf) && toTrimmed.toLowerCase().endsWith(`/${leaf.toLowerCase()}`);
+        pushDeletePath(alreadyEndsWithLeaf ? toTrimmed : `${toTrimmed}/${leaf}`);
+        continue;
+      }
+      const dirPrefix = `${normalizedRelLower}/`;
+      const nestedItems = args.analyzedZip.items.filter((item) => item.archivePath.toLowerCase().startsWith(dirPrefix));
+      if (nestedItems.length > 0) {
+        for (const item of nestedItems) {
+          const relUnderDir = item.archivePath.slice(archiveRel.length + 1);
+          if (relUnderDir) {
+            pushDeletePath(`${toTrimmed}/${relUnderDir}`);
+          }
+        }
+        continue;
+      }
+    }
+
+    const leaf = basename(fromTrimmed);
+    const alreadyEndsWithLeaf = Boolean(leaf) && toTrimmed.toLowerCase().endsWith(`/${leaf.toLowerCase()}`);
+    if (alreadyEndsWithLeaf) {
+      pushDeletePath(toTrimmed);
+      continue;
+    }
+
+    if (looksLikeFileLeaf(leaf)) {
+      pushDeletePath(`${toTrimmed}/${leaf}`);
+      continue;
+    }
+
+    // ディレクトリコピー (例: {tmp}/Plugin -> {pluginsDir}) は {pluginsDir}/Plugin ではなく中身が直下へコピーされる
+    // そのため {to}/{dirName} を生成せず最新バージョンのファイル一覧から配下パスを補完するか警告する
+    const toLowerPrefix = `${toTrimmed.toLowerCase()}/`;
+    const matchedVersionPaths = latestVersionFiles.filter((filePath) =>
+      filePath.toLowerCase().startsWith(toLowerPrefix),
+    );
+    if (matchedVersionPaths.length > 0) {
+      for (const filePath of matchedVersionPaths) {
+        pushDeletePath(filePath);
+      }
+      warnings.push(
+        i18n.t('register:errors.deriveUninstallDirCopyFromVersions', {
+          from: step.from,
+          to: step.to,
+        }),
+      );
+    } else {
+      warnings.push(
+        i18n.t('register:errors.deriveUninstallDirCopyManual', {
+          from: step.from,
+          to: step.to,
+        }),
+      );
+    }
+  }
+
+  return { steps, warnings };
 }

@@ -111,6 +111,8 @@ const InfoImageCard = memo(function InfoImageCard({ entryKey, filename, preview,
   );
 });
 
+const ALLOWED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp']);
+
 const PackageImagesSection = memo(
   function PackageImagesSection({
     images,
@@ -130,13 +132,13 @@ const PackageImagesSection = memo(
       const files: RegisterSelectedImageInput[] = [];
       for (const p of paths) {
         try {
-          const bytes = await tauriFs.readFile(p);
           const name = basename(p);
-          const ext = getFileExtension(name) || 'bin';
-          let type = 'application/octet-stream';
-          if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
-            type = ext === 'jpg' ? 'image/jpeg' : ext === 'svg' ? 'image/svg+xml' : `image/${ext}`;
+          const ext = getFileExtension(name);
+          if (!ext || !ALLOWED_IMAGE_EXTENSIONS.has(ext)) {
+            continue;
           }
+          const bytes = await tauriFs.readFile(p);
+          const type = ext === 'jpg' ? 'image/jpeg' : ext === 'svg' ? 'image/svg+xml' : `image/${ext}`;
           const file = new File([bytes], name, { type });
           files.push({ file, sourcePath: p });
         } catch (err) {
@@ -169,10 +171,17 @@ const PackageImagesSection = memo(
     );
 
     useEffect(() => {
-      let unlistenDragDrop: (() => void) | null = null;
-      let unlistenDragEnter: (() => void) | null = null;
-      let unlistenDragOver: (() => void) | null = null;
-      let unlistenDragLeave: (() => void) | null = null;
+      let disposed = false;
+      const unlisteners: Array<() => void> = [];
+      const addUnlisten = (fn: () => void) => {
+        if (disposed) {
+          try {
+            fn();
+          } catch {}
+          return;
+        }
+        unlisteners.push(fn);
+      };
 
       const setupDragDrop = async () => {
         try {
@@ -215,18 +224,29 @@ const PackageImagesSection = memo(
             }
           };
 
-          unlistenDragDrop = await appWindow.listen('tauri://drag-drop', (e) => {
-            void handleDragEvent(e, 'drop');
-          });
-          unlistenDragEnter = await appWindow.listen('tauri://drag-enter', (e) => {
-            void handleDragEvent(e, 'enter');
-          });
-          unlistenDragOver = await appWindow.listen('tauri://drag-over', (e) => {
-            void handleDragEvent(e, 'over');
-          });
-          unlistenDragLeave = await appWindow.listen('tauri://drag-leave', (e) => {
-            void handleDragEvent(e, 'leave');
-          });
+          addUnlisten(
+            await appWindow.listen('tauri://drag-drop', (e) => {
+              void handleDragEvent(e, 'drop');
+            }),
+          );
+          if (disposed) return;
+          addUnlisten(
+            await appWindow.listen('tauri://drag-enter', (e) => {
+              void handleDragEvent(e, 'enter');
+            }),
+          );
+          if (disposed) return;
+          addUnlisten(
+            await appWindow.listen('tauri://drag-over', (e) => {
+              void handleDragEvent(e, 'over');
+            }),
+          );
+          if (disposed) return;
+          addUnlisten(
+            await appWindow.listen('tauri://drag-leave', (e) => {
+              void handleDragEvent(e, 'leave');
+            }),
+          );
         } catch (err) {
           console.error('Failed to setup drag and drop listeners', err);
         }
@@ -235,10 +255,12 @@ const PackageImagesSection = memo(
       setupDragDrop();
 
       return () => {
-        if (unlistenDragDrop) unlistenDragDrop();
-        if (unlistenDragEnter) unlistenDragEnter();
-        if (unlistenDragOver) unlistenDragOver();
-        if (unlistenDragLeave) unlistenDragLeave();
+        disposed = true;
+        unlisteners.splice(0).forEach((fn) => {
+          try {
+            fn();
+          } catch {}
+        });
       };
     }, [loadFilesFromPaths, onThumbnailChange, onAddInfoImages]);
 

@@ -23,11 +23,14 @@ export async function loadPackageNoticeContent(packageId: string): Promise<Packa
   }
 
   const markdownText = await loadMarkdown(noticeSource, detailResult.baseUrls.detail);
-  const { renderMarkdown } = await import('./markdown');
+  const { renderMarkdownAsync } = await import('./markdown');
+  const githubRef =
+    detailResult.source.kind === 'local' ? undefined : detailResult.source.commitSha || detailResult.source.ref;
   return {
     title: detailPackage?.packagePageUrl || normalizedId,
-    html: renderMarkdown(markdownText, {
+    html: await renderMarkdownAsync(markdownText, {
       baseUrl: resolvePathOrUrl(detailResult.baseUrls.detail, noticeSource),
+      githubRef,
     }),
   };
 }

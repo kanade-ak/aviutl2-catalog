@@ -51,9 +51,10 @@ export default function UpdateDialog({
 
     let cancelled = false;
     void (async () => {
-      const { renderMarkdown } = await import('@/utils/markdown');
+      const { renderMarkdownAsync } = await import('@/utils/markdown');
+      const rendered = await renderMarkdownAsync(notes);
       if (!cancelled) {
-        setMarkdownHtml(renderMarkdown(notes));
+        setMarkdownHtml(rendered);
       }
     })();
 

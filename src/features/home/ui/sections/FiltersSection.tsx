@@ -6,12 +6,22 @@ import HomeTagFilters from './filters/HomeTagFilters';
 
 export default function FiltersSection({
   searchQuery,
+  searchOperatorSuggestions,
+  showSearchOperatorSuggestions,
+  catalogStatus,
+  catalogRefreshBusy,
+  onRefreshCatalog,
   categories,
   selectedCategory,
   filteredCount,
   installStatus,
+  hideFavoritesFilter,
   deprecationStatus,
   selectedTags,
+  excludedTags,
+  tagMode,
+  setTagMode,
+  onToggleExcludedTag,
   sortedSelectedTags,
   sortedAllTags,
   isFilterExpanded,
@@ -39,9 +49,18 @@ export default function FiltersSection({
       <div className="px-6 py-3">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <HomeSearchBar searchQuery={searchQuery} onSearchQueryChange={onSearchQueryChange} />
+            <HomeSearchBar
+              searchQuery={searchQuery}
+              searchOperatorSuggestions={searchOperatorSuggestions}
+              showSearchOperatorSuggestions={showSearchOperatorSuggestions}
+              onSearchQueryChange={onSearchQueryChange}
+              catalogStatus={catalogStatus}
+              catalogRefreshBusy={catalogRefreshBusy}
+              onRefreshCatalog={onRefreshCatalog}
+            />
             <HomeQuickFiltersRow
               installStatus={installStatus}
+              hideFavoritesFilter={hideFavoritesFilter}
               deprecationStatus={deprecationStatus}
               selectedTags={selectedTags}
               isFilterExpanded={isFilterExpanded}
@@ -71,6 +90,10 @@ export default function FiltersSection({
 
           <HomeTagFilters
             selectedTags={selectedTags}
+            excludedTags={excludedTags}
+            tagMode={tagMode}
+            setTagMode={setTagMode}
+            onToggleExcludedTag={onToggleExcludedTag}
             sortedSelectedTags={sortedSelectedTags}
             sortedAllTags={sortedAllTags}
             isFilterExpanded={isFilterExpanded}

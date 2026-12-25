@@ -4,7 +4,12 @@
 import { useDeferredValue, useEffect, useState } from 'react';
 import type { RegisterMarkdownTab } from '../types';
 
-export default function useMarkdownPreview(markdownText: string, tab: RegisterMarkdownTab) {
+export default function useMarkdownPreview(
+  markdownText: string,
+  tab: RegisterMarkdownTab,
+  baseUrl = '',
+  githubRef?: string,
+) {
   const [previewHtml, setPreviewHtml] = useState('');
   const deferredMarkdownText = useDeferredValue(tab === 'preview' ? markdownText : '');
 
@@ -20,9 +25,10 @@ export default function useMarkdownPreview(markdownText: string, tab: RegisterMa
     const run = () => {
       if (cancelled) return;
       void (async () => {
-        const { renderMarkdown } = await import('@/utils/markdown');
+        const { renderMarkdownAsync } = await import('@/utils/markdown');
+        const rendered = await renderMarkdownAsync(text, baseUrl || githubRef ? { baseUrl, githubRef } : undefined);
         if (!cancelled) {
-          setPreviewHtml(renderMarkdown(text));
+          setPreviewHtml(rendered);
         }
       })();
     };
@@ -39,7 +45,7 @@ export default function useMarkdownPreview(markdownText: string, tab: RegisterMa
       }
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [tab, deferredMarkdownText]);
+  }, [tab, deferredMarkdownText, baseUrl, githubRef]);
 
   return previewHtml;
 }

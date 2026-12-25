@@ -26,13 +26,14 @@ export default function usePackageInstallActions({
     onDownload,
     onUpdate,
     onRemove,
+    onRollback,
   } = usePackageInstallerActions({
     item,
     dispatch,
     missingInstallerMessage: t('actions.missingInstaller'),
   });
   const progressView =
-    busyAction === 'download' || busyAction === 'update'
+    busyAction === 'download' || busyAction === 'update' || busyAction === 'rollback'
       ? {
           ratio: progress.ratio ?? 0,
           percent: progress.percent ?? Math.round((progress.ratio ?? 0) * 100),
@@ -52,5 +53,6 @@ export default function usePackageInstallActions({
     onDownload,
     onUpdate,
     onRemove,
+    onRollback,
   };
 }

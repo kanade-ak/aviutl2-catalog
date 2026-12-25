@@ -27,7 +27,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Install Dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Check Formatting
         run: |
@@ -40,3 +40,36 @@ jobs:
       - name: Check Types
         run: |
           pnpm run typecheck
+
+      - name: Run Frontend Tests
+        run: pnpm test
+
+      - name: Build Frontend
+        run: pnpm build
+
+      - name: Verify Production Env Config
+        shell: pwsh
+        run: |
+          $line = Get-Content .env.production | Where-Object { $_ -match '^VITE_SUBMIT_ENDPOINT=' } | Select-Object -Last 1
+          if (-not $line) { throw 'VITE_SUBMIT_ENDPOINT is missing in .env.production' }
+          $val = ($line -replace '^VITE_SUBMIT_ENDPOINT=', '').Trim()
+          if ($val -notmatch '^https://' -or $val -match 'github-pr://' -or $val -match '-test') {
+            throw "Invalid production VITE_SUBMIT_ENDPOINT: $val"
+          }
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Run Rust Tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+      - name: Check UpdateChecker Binary Sync
+        shell: cmd
+        run: fc /b Plugin\UpdateChecker.aui2 src-tauri\resources\UpdateChecker.aui2
+
+      - name: Build UpdateChecker
+        shell: cmd
+        run: cl /nologo /utf-8 /std:c++17 /O2 /LD /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN Plugin\update_checker.cpp /Fe:%TEMP%\UpdateChecker-ci.aui2 /link user32.lib shell32.lib comctl32.lib gdi32.lib ole32.lib uuid.lib urlmon.lib winhttp.lib wininet.lib bcrypt.lib

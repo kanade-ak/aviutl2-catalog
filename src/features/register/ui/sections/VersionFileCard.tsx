@@ -54,31 +54,27 @@ const VersionFileCard = memo(
             id={`version-${versionKey}-file-${file.key}-path`}
             value={file.path}
             onChange={(e) => updateVersionFile(versionKey, file.key, 'path', e.target.value)}
-            placeholder="{pluginsDir}/plugin.dll"
+            placeholder="{pluginsDir}/plugin.auf2"
             className="!bg-white dark:!bg-slate-800"
           />
         </div>
-        <div className={cn(surface.panelLg, 'p-3 dark:border-slate-800 dark:bg-slate-800/50')}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <dl className="grid gap-1 text-xs">
-              <div>
-                <dt className={hashMetaLabelClass}>{t('versions.hashLabel')}</dt>
-                <dd
-                  className={cn(
-                    'font-mono',
-                    file.xxh128 ? 'text-slate-700 dark:text-slate-300' : 'text-amber-600 dark:text-amber-500',
-                  )}
-                >
-                  {file.xxh128 ? file.xxh128 : t('versions.hashMissing')}
-                </dd>
-              </div>
-              {file.fileName && (
-                <div className="mt-1">
-                  <dt className={hashMetaLabelClass}>{t('versions.sourceFile')}</dt>
-                  <dd className="text-slate-600 dark:text-slate-300">{file.fileName}</dd>
-                </div>
-              )}
-            </dl>
+        <div className={cn(surface.panelLg, 'space-y-2 p-3 dark:border-slate-800 dark:bg-slate-800/50')}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-[240px] flex-1 space-y-1">
+              <label
+                className={cn('text-xs', hashMetaLabelClass)}
+                htmlFor={`version-${versionKey}-file-${file.key}-hash`}
+              >
+                {t('versions.hashLabel')}
+              </label>
+              <input
+                id={`version-${versionKey}-file-${file.key}-hash`}
+                value={file.xxh128}
+                onChange={(e) => updateVersionFile(versionKey, file.key, 'xxh128', e.target.value)}
+                placeholder={t('versions.hashMissing')}
+                className="!bg-white font-mono text-xs dark:!bg-slate-900"
+              />
+            </div>
             <Button
               variant="muted"
               size="compact"
@@ -89,6 +85,12 @@ const VersionFileCard = memo(
               <span>{t('versions.chooseAndHash')}</span>
             </Button>
           </div>
+          {file.fileName && (
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <span className={hashMetaLabelClass}>{t('versions.sourceFile')}: </span>
+              <span>{file.fileName}</span>
+            </div>
+          )}
         </div>
       </div>
     );

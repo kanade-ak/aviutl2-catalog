@@ -6,16 +6,21 @@
     "niconiCommons": "ニコニコモンズ",
     "register": "包注册",
     "feedback": "反馈",
-    "settings": "设置"
+    "settings": "设置",
+    "extensions": "扩展功能",
+    "history": "历史",
+    "customLaunch": "自定义启动"
   },
   "sections": {
     "mainMenu": "主菜单",
-    "shortcuts": "快捷操作"
+    "shortcuts": "快捷操作",
+    "customShortcuts": "自定义快捷方式"
   },
   "items": {
     "launchAviutl2": "启动 AviUtl2",
     "openDataDir": "打开数据文件夹",
     "openSidebar": "打开侧边栏",
-    "closeSidebar": "关闭侧边栏"
+    "closeSidebar": "关闭侧边栏",
+    "toggleSidebar": "开关侧边栏"
   }
 }

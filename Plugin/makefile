@@ -1,10 +1,10 @@
 CXX      := g++
 CXXFLAGS := -std=gnu++17 -O2 -Wall -DUNICODE -D_UNICODE -DWIN32_LEAN_AND_MEAN
-LDFLAGS  := -shared -Wl,--subsystem,windows -static-libstdc++ -static-libgcc
+LDFLAGS  := -shared -Wl,--subsystem,windows -static
 
 SRC      := update_checker.cpp
 DLL      := UpdateChecker.dll
-LIBS     := -luser32 -lshell32 -lcomctl32 -lgdi32 -lole32 -luuid -lurlmon
+LIBS     := -luser32 -lshell32 -lcomctl32 -lgdi32 -lole32 -luuid -lurlmon -lwinhttp -lwininet -lbcrypt
 AUI2     := UpdateChecker.aui2
 
 # インストール先ディレクトリ

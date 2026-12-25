@@ -9,6 +9,7 @@ import { layout } from '@/components/ui/_styles';
 export default function InstallDetailsSection({
   installDir,
   portable,
+  portableModeMismatch,
   savingInstallDetails,
   canProceed,
   coreProgressRatio,
@@ -42,12 +43,13 @@ export default function InstallDetailsSection({
   const portableOptions = useMemo(
     () => ({
       portable,
+      portableMismatchWarning: portableModeMismatch,
       standardLabel: t('details.standard'),
       portableActiveClassName: 'border-blue-500 bg-blue-50/50 dark:bg-blue-900/10 ring-1 ring-blue-500',
       portableSectionClassName: 'space-y-3 pt-2',
       onPortableChange,
     }),
-    [onPortableChange, portable, t],
+    [onPortableChange, portable, portableModeMismatch, t],
   );
   const actions = useMemo(
     () => ({

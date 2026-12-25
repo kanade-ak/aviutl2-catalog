@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>アイコンを選択</title>
+    <script>
+      if (localStorage.getItem('theme') !== 'lightmode') document.documentElement.classList.add('dark');
+    </script>
+    <style>
+      html {
+        background-color: #f8fafc;
+        margin: 0;
+        padding: 0;
+      }
+      html.dark {
+        background-color: #020617;
+      }
+      body {
+        background-color: transparent;
+        margin: 0;
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/iconPicker.tsx"></script>
+  </body>
+</html>

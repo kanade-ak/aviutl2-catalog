@@ -12,7 +12,8 @@ function resolveAnchorHref(target: EventTarget | null): string {
   if (!(target instanceof Element)) return '';
   const link = target.closest('a[href]');
   if (!(link instanceof HTMLAnchorElement)) return '';
-  return link.href || '';
+  // link.href は絶対URLになるためページ内アンカー (#...) を判別できるよう属性値を返す
+  return link.getAttribute('href') || '';
 }
 
 export default function PackageContentSection({
@@ -44,6 +45,17 @@ export default function PackageContentSection({
           const href = resolveAnchorHref(event.target);
           if (!href) return;
           event.preventDefault();
+          if (href.startsWith('#')) {
+            let id = href.slice(1);
+            try {
+              id = decodeURIComponent(id);
+            } catch {
+              // 不正なパーセントエンコードは生文字列で検索する
+            }
+            const targetElement = id ? document.getElementById(id) : null;
+            targetElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
           void onOpenLink(href);
         };
 

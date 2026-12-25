@@ -1,7 +1,7 @@
 /**
  * ステップのドラッグ並び替えを司る hook
  */
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { DragHandleState, RefCell, RegisterStepType } from '../types';
 
@@ -18,6 +18,21 @@ export default function useRegisterStepDragHandlers({
   uninstallListRef,
   reorderSteps,
 }: UseRegisterStepDragHandlersArgs) {
+  const activeListenersRef = useRef<{
+    move: (event: PointerEvent) => void;
+    up: () => void;
+    cancel: () => void;
+  } | null>(null);
+
+  const detachWindowListeners = useCallback(() => {
+    const active = activeListenersRef.current;
+    if (!active || typeof window === 'undefined') return;
+    window.removeEventListener('pointermove', active.move);
+    window.removeEventListener('pointerup', active.up);
+    window.removeEventListener('pointercancel', active.cancel);
+    activeListenersRef.current = null;
+  }, []);
+
   const handlePointerMove = useCallback(
     (event: PointerEvent) => {
       const drag = dragHandleRef.current;
@@ -29,9 +44,9 @@ export default function useRegisterStepDragHandlers({
       const dragOffsetY = offsetY ?? 0;
       floating.style.top = `${event.clientY - dragOffsetY}px`;
       floating.style.left = `${event.clientX - dragOffsetX}px`;
-      // placeholder を除外した実カードだけで挿入位置を計算する。
+      // placeholder と非表示の元カードを除いた実カードだけで挿入位置を計算する
       const siblings = Array.from(container.querySelectorAll<HTMLElement>('.step-card')).filter(
-        (el) => !el.classList.contains('step-card--placeholder'),
+        (el) => !el.classList.contains('step-card--placeholder') && !el.classList.contains('step-card--drag-origin'),
       );
       let insertBefore: HTMLElement | null = null;
       for (const sibling of siblings) {
@@ -51,41 +66,48 @@ export default function useRegisterStepDragHandlers({
     [dragHandleRef],
   );
 
-  const handlePointerUp = useCallback(() => {
-    const drag = dragHandleRef.current;
-    if (!drag.active) return;
-    drag.active = false;
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-    }
-    const { floating, placeholder, container, type, index, origin, handle, pointerId } = drag;
-    floating?.remove();
-    if (handle?.releasePointerCapture && pointerId != null) {
-      try {
-        handle.releasePointerCapture(pointerId);
-      } catch {
-        // ignore release errors
+  const finishDrag = useCallback(
+    (commitReorder: boolean) => {
+      const drag = dragHandleRef.current;
+      if (!drag.active) return;
+      drag.active = false;
+      detachWindowListeners();
+      const { floating, placeholder, container, type, index, origin, handle, pointerId } = drag;
+      floating?.remove();
+      if (handle?.releasePointerCapture && pointerId != null) {
+        try {
+          handle.releasePointerCapture(pointerId);
+        } catch {}
       }
-    }
-    if (container && placeholder && origin) {
-      const finalIndex = Array.from(container.children).indexOf(placeholder);
-      container.insertBefore(origin, placeholder);
-      origin.style.display = '';
-      origin.classList.remove('step-card--drag-origin');
-      placeholder.remove();
-      if (type) {
-        reorderSteps(type, index, finalIndex);
+      if (container && placeholder && origin) {
+        // React 管理下の DOM 順序は変更せず計算したインデックスだけ state に渡す
+        const finalIndex = Array.from(container.children).indexOf(placeholder);
+        origin.style.display = '';
+        origin.classList.remove('step-card--drag-origin');
+        placeholder.remove();
+        if (commitReorder && type) {
+          reorderSteps(type, index, finalIndex);
+        }
       }
-    }
-    dragHandleRef.current = { active: false, type: '', index: -1 };
-  }, [dragHandleRef, handlePointerMove, reorderSteps]);
+      dragHandleRef.current = { active: false, type: '', index: -1 };
+    },
+    [detachWindowListeners, dragHandleRef, reorderSteps],
+  );
+
+  useEffect(() => {
+    return () => {
+      finishDrag(false);
+    };
+  }, [finishDrag]);
 
   const startHandleDrag = useCallback(
     (type: RegisterStepType, index: number, event: ReactPointerEvent<HTMLButtonElement>) => {
       event.preventDefault();
       event.stopPropagation();
       if (typeof window === 'undefined') return;
+      if (dragHandleRef.current.active) {
+        finishDrag(false);
+      }
       const container = type === 'install' ? installListRef.current : uninstallListRef.current;
       if (!container) return;
       const cards = Array.from(container.querySelectorAll<HTMLElement>('.step-card'));
@@ -114,7 +136,6 @@ export default function useRegisterStepDragHandlers({
       const floatingControls = floating.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
         'input, select, textarea',
       );
-      // clone は input 値を保持しないため、表示内容を元カードから明示的にコピーする。
       floatingControls.forEach((ctrl, idx) => {
         const originCtrl = sourceControls[idx];
         if (!originCtrl) return;
@@ -152,10 +173,14 @@ export default function useRegisterStepDragHandlers({
         event.currentTarget.setPointerCapture(event.pointerId);
       }
 
+      const up = () => finishDrag(true);
+      const cancel = () => finishDrag(false);
+      activeListenersRef.current = { move: handlePointerMove, up, cancel };
       window.addEventListener('pointermove', handlePointerMove);
-      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
     },
-    [dragHandleRef, handlePointerMove, handlePointerUp, installListRef, uninstallListRef],
+    [dragHandleRef, finishDrag, handlePointerMove, installListRef, uninstallListRef],
   );
 
   return { startHandleDrag };

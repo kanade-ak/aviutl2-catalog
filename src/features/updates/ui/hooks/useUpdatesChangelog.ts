@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadMarkdown } from '@/utils/catalogClient';
+import { useCatalog } from '@/utils/catalogStore';
 import type { UpdatesItem } from '../../model/types';
 import { buildRelevantChangelogSections, type RenderedChangelogSection } from '../../model/changelog';
 
@@ -8,7 +9,10 @@ export interface UpdatesChangelogEntry {
 }
 
 export default function useUpdatesChangelog(items: UpdatesItem[]) {
+  const { catalogSource } = useCatalog();
   const [entries, setEntries] = useState<Record<string, UpdatesChangelogEntry>>({});
+  const githubRef =
+    catalogSource && catalogSource.kind !== 'local' ? catalogSource.commitSha || catalogSource.ref : undefined;
 
   const normalizedItems = useMemo(
     () =>
@@ -45,7 +49,7 @@ export default function useUpdatesChangelog(items: UpdatesItem[]) {
       void (async () => {
         try {
           const markdown = await loadMarkdown(source, '');
-          const sections = await buildRelevantChangelogSections(item, markdown, source);
+          const sections = await buildRelevantChangelogSections(item, markdown, source, githubRef);
           if (cancelled) return;
           setEntries((prev) => ({
             ...prev,
@@ -68,7 +72,7 @@ export default function useUpdatesChangelog(items: UpdatesItem[]) {
     return () => {
       cancelled = true;
     };
-  }, [normalizedItems]);
+  }, [githubRef, normalizedItems]);
 
   return entries;
 }

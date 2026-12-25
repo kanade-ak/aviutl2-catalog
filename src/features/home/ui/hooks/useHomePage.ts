@@ -26,7 +26,12 @@ export default function useHomePage() {
     updateUrl,
     categories,
     allTags,
+    searchOperatorSuggestions,
     selectedTags,
+    excludedTags,
+    tagMode,
+    setTagMode,
+    toggleExcludedTag,
     pausedPackageUpdatesLoaded,
     pausedPackageUpdateIdSet,
     toggleTag,
@@ -109,7 +114,7 @@ export default function useHomePage() {
   );
 
   const clearTags = useCallback(() => {
-    updateUrl({ tags: [] });
+    updateUrl({ tags: [], xTags: [], tagMode: '' });
   }, [updateUrl]);
 
   return {
@@ -125,8 +130,13 @@ export default function useHomePage() {
     installStatus,
     deprecationStatus,
     selectedTags,
+    excludedTags,
+    tagMode,
+    setTagMode,
+    toggleExcludedTag,
     sortedSelectedTags,
     sortedAllTags,
+    searchOperatorSuggestions,
     listSearch,
     isInstallMenuOpen,
     isDeprecationMenuOpen,

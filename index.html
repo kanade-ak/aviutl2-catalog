@@ -9,7 +9,14 @@
       if (localStorage.getItem('theme') !== 'lightmode') document.documentElement.classList.add('dark');
     </script>
     <style>
-      html,
+      html {
+        background-color: #f8fafc;
+        margin: 0;
+        padding: 0;
+      }
+      html.dark {
+        background-color: #020617;
+      }
       body {
         background-color: transparent;
         margin: 0;

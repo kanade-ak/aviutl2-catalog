@@ -6,16 +6,21 @@
     "niconiCommons": "Niconi Commons",
     "register": "Package Registration",
     "feedback": "Feedback",
-    "settings": "Settings"
+    "settings": "Settings",
+    "extensions": "Extensions",
+    "history": "History",
+    "customLaunch": "Custom Launch"
   },
   "sections": {
     "mainMenu": "Main Menu",
-    "shortcuts": "Shortcuts"
+    "shortcuts": "Shortcuts",
+    "customShortcuts": "Custom shortcuts"
   },
   "items": {
     "launchAviutl2": "Launch AviUtl2",
     "openDataDir": "Open Data Folder",
     "openSidebar": "Open Sidebar",
-    "closeSidebar": "Close Sidebar"
+    "closeSidebar": "Close Sidebar",
+    "toggleSidebar": "Toggle sidebar"
   }
 }

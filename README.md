@@ -1,39 +1,125 @@
-<h1 align="center">
-  <img src="./src-tauri/icons/icon.svg" width="120"><br>
-  AviUtl2 カタログ
-</h1>
+# このカタログは改造版です
+個人的用途で改造していたものを配布用に変更しています。  
+**βテスト版**的なものですのでそれを念頭に使用してください。  
+本家AviUtl2カタログはインストールしたままでも問題ありませんが、改造版カタログを使用した後に「本家カタログをアプリケーションデータと一緒に削除」すると改造版カタログの設定が全て吹き飛ぶ既知のバグがありますのでインストールしておく事をオススメします。次回修正予定です。
 
-<p align="center">
-  AviUtl2のプラグインやスクリプトを<br>
-  検索・導入・更新まで一括管理できるデスクトップアプリ
-</p>
+## 導入方法
+https://github.com/kanade-ak/aviutl2-catalog/releases/tag/v0.1 から AviUtl2_Catalog.exe をダウンロードし実行  
+UpdateCheckerの差し替えは任意です。変えなくても動きます。  
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Windows-Only-0078D6">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Neosku/aviutl2-catalog">
-  </a>
-  <img src="https://img.shields.io/winget/v/Neosku.AviUtl2-Catalog">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/downloads/Neosku/aviutl2-catalog/total">
-  </a>
-  <img src="https://img.shields.io/github/license/Neosku/aviutl2-catalog">
-  <img src="https://img.shields.io/github/last-commit/Neosku/aviutl2-catalog">
-</p>
+見るべき所は、左下の標準の設定のサイドバー表示とサイドバーの拡張機能です。  
+拡張機能メニューは各項目が畳めるので使わないのは畳んで使用してください。
 
-<p align="center">
-  日本語 |
-  <a href="./docs/README.en.md">English</a> |
-  <a href="./docs/README.ko.md">한국어</a> |
-  <a href="./docs/README.zh-CN.md">简体中文</a> |
-  <a href="./docs/README.zh-TW.md">繁體中文</a>
-</p>
+## バグ修正
+色々
+
+## 追加機能
+沢山あるので使ったほうが早いです。
+
+### 検索・パッケージ一覧
+
+- 漢字の読み仮名でも検索できる読み検索(Windows IMEの読み情報を使用)
+- ローマ字検索(訓令式・ヘボン式、カタカナ・ひらがな、長音・撥音・促音に対応)
+- シノニム辞書による検索語の相互展開を少量追加(例: blur ↔ ぼかし)
+- 全角/半角・カタカナ/ひらがなを統合し、記号・空白を無視した検索(例: `L-SMASH Works` → `lsmashworks`)
+- 打ち間違いを許容するあいまい検索と関連度順ソート
+- 検索構文(`author:` `tag:` `type:` `license:` `source:` `id:` `commons:` / `nc:` と日本語エイリアス、否定 `-`、引用符による厳密フレーズ一致、`OR`、全角演算子 `：`・`－`・`ＯＲ`)
+- URLやIDの直接入力(GitHubリポジトリ/オーナー/Gist URL、ニコニ・コモンズ/動画/静画/`nico.ms` 短縮URL含む)、タグ・原作者・種別・コモンズID・収録ファイル名・配布元・ライセンス・パッケージIDなど検索対象の拡大
+- カード上の一致箇所ハイライト
+- 折り畳まれた項目(タグ・原作者・ライセンス・収録ファイル など)での一致理由をバッジ表示
+- 検索バーの演算子・値サジェスト(設定で表示/非表示切替可能)
+- タグのAND/OR切替、Shift+クリックでの除外タグ指定、タグ一覧の絞り込みフィルター
+- ホームのソート(名前順・作者順)とフィルタ(更新あり・お気に入り)
+- ホームのカタログ手動更新ボタンと取得状態表示(キャッシュ利用時は取得元・日時)
+
+### パッケージカード・詳細
+
+- パッケージのお気に入り登録・解除(カード右上の★ボタン)
+- カードの⋮メニュー(配布サイトを開く/パッケージを非表示/作者を非表示)
+- 詳細画面からのパッケージ・作者の非表示と解除
+- 作者名クリックによる作者検索への絞り込み
+- 本家表示への切替設定
+- バックアップからの旧バージョンへのロールバック
+- 許可されていない配布元のパッケージについて、詳細画面で理由を表示しインストール・更新を無効化
+- 登録中の下書きを実際のカード・詳細画面でプレビュー
+
+### インストール・更新・バックアップ
+
+- バックアップモード(更新前に既存ファイルを退避し、履歴から復元・アンインストールが可能)
+- バックアップ先フォルダのカスタム指定(既定パス表示・リセット対応)、世代数の自動管理(上書き最大3世代・ロールバック用最大2世代)
+- インストール履歴ページ
+- 必須依存パッケージの自動解決・導入前確認ダイアログ(非表示可)・依存先からの順次導入、および循環依存/欠落依存の検出ブロック
+- パッケージ導入元カタログの記録と、異なるカタログソースからの更新時の確認ダイアログ
+- パッケージ操作中のAviUtl2環境切替・カタログソース切替に対する保護ガード
+- ダウンロード元ごとの許可設定(AviUtl Room・直接URL・Google Drive・BOOTH)、ダウンロード/展開の最大サイズ、パッケージ・作者単位のブロック
+- 許可されていない配布元のパッケージを非表示にする設定(ブロック設定とともに一覧・アップデートセンター・一括更新・サイドバー更新件数バッジ が連動)
+- カタログ指定のダウンロードファイルに対するSHA-256検証
+
+### パッケージ登録
+
+- ZIP / `.au2pkg.zip` / 単体ファイルおよび直接HTTPS URL・GitHub Release一致アセットの取り込み解析(カテゴリ判定、配置先指定、同フォルダコピーまとめ・最新バージョン上書き反映、インストール・アンインストール手順とバージョン定義＋ハッシュの自動生成)
+- GitHub Releaseの設定補助(URL貼り付け、パッケージサイトURLからのワンクリック引用、Owner/Repo欄へのURL直接貼り付け自動分解、リリース一覧取得、アセット選択、アセット名からの正規表現自動生成と一致検証)
+- 登録内容のGitHubへの直接Pull Request送信(この改造版のリポジトリへのissueとなります)
+- 隔離サンドボックスでのインストール/アンインストールテスト実行と、外部コマンド(`run` / `runAuoSetup`)実行前の確認ダイアログ
+- インストール手順のコピー手順からアンインストール手順を自動生成する機能「コピー手順から生成」
+- バージョン定義のインストール先実ファイルからの `xxh128` ハッシュ一括再計算ボタンおよび手入力編集、バージョン名/ファイルパス重複のリアルタイム警告表示
+- ダウンロード成果物のSHA-256入力欄、および複数ライセンス・複数著作権者の追加/削除対応
+- 登録画面のタグ入力強化(使用頻度順・リアルタイム候補絞り込み・キーボード選択・読点区切り・候補表示位置の上/下切替設定)
+- 登録画面の作者フィルタ(対象作者の優先表示/他パッケージの表示切替)
+- ID未入力の新規下書き自動保存・下書き一覧への前回送信エラー表示、および登録サイドバーの複数語AND・正規化対応パッケージ検索
+- ホームの登録下書きプレビューセクション
+
+### フィードバック
+
+- フィードバックのGitHub Issues方式
+- インストール済みパッケージを種類別にグループ化してフィードバック画面上にプレビュー表示
+
+### カスタム起動
+
+- カスタム起動そのものの追加
+
+### 設定・拡張機能
+
+- 複数AviUtl2環境(インストール先＋ポータブルモード)の登録・編集・削除・切替
+- サイドバー上部の環境切替ドロップダウン
+- サイドバー項目の表示/非表示とドラッグ並び替え
+- カスタムショートカット
+- 既存サイドバーショートカットのキー変更・無効化
+- 拡張機能ページの項目別折りたたみセクション
+- ポータブルデータフォルダ（`data`）の自動検出と、設定不一致時の警告・切替ボタン
+- ディープリンクからの自動インストール前に確認ダイアログを表示する設定
+
+### カタログ・UpdateChecker
+
+- カタログ取得元の切替(現状は変えなくて問題ありません。変更推奨時にはアプデでお知らせします)
+- UpdateCheckerプラグインのカタログソース設定読み取り、複数AviUtl2環境への自動対応
+
+### AviUtl2本体・その他
+
+- AviUtl2本体セットアップexe内蔵のコア＋言語パックの直接展開によるインストール/アンインストール
+- 外部URLをWindows既定ブラウザの新規タブで開く処理、フォルダを開く処理、カスタムショートカット起動
+- ウィンドウ再フォーカス時のAviUtl2フォルダ外部変更の自動再検出
+
+以下は本家のりーどみーです
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+# <img src="./src-tauri/icons/icon.svg" width="120" alt="icon"> AviUtl2 カタログ
+
+AviUtl2のプラグインやスクリプトを<br>
+検索・導入・更新まで一括管理できるデスクトップアプリ
+
+![Windows-Only](https://img.shields.io/badge/Windows-Only-0078D6)
+[![GitHub release](https://img.shields.io/github/v/release/kanade-ak/aviutl2-catalog)](https://github.com/kanade-ak/aviutl2-catalog/releases/latest)
+[![GitHub downloads](https://img.shields.io/github/downloads/kanade-ak/aviutl2-catalog/total)](https://github.com/kanade-ak/aviutl2-catalog/releases/latest)
+![GitHub license](https://img.shields.io/github/license/kanade-ak/aviutl2-catalog)
+![GitHub last commit](https://img.shields.io/github/last-commit/kanade-ak/aviutl2-catalog)
+
+日本語 | [English](./docs/README.en.md) | [한국어](./docs/README.ko.md) | [简体中文](./docs/README.zh-CN.md) | [繁體中文](./docs/README.zh-TW.md)
 
 ## 主な機能
 
 - 🚀 AviUtl2本体および推奨プラグインを簡単に導入
 - 📦 インストール・更新・削除をワンボタンでかんたん操作（一括更新にも対応）
-- 🔔 AviUtl2本体やプラグイン／スクリプトに更新があると、AviUtl2のメニューバーでお知らせ
+- 🔔 AviUtl2本体やプラグイン/スクリプトに更新があると、AviUtl2のメニューバーでお知らせ
 - 🔍 パッケージを検索・絞り込み
 - 📋 ニコニ・コモンズIDをまとめてコピー
 - 🧩 インストール済みパッケージを自動で検出（XXH3-128 ハッシュ使用）
@@ -54,16 +140,11 @@
 
 ## 本ソフトのイメージ
 
-<table>
-  <tr>
-    <td><img src="./docs/info1.png"><br>メイン画面</td>
-    <td><img src="./docs/info2.png"><br>パッケージ詳細</td>
-  </tr>
-  <tr>
-    <td><img src="./docs/info3.png"><br>アップデートセンター</td>
-    <td><img src="./docs/info4.png"><br>パッケージ登録</td>
-  </tr>
-</table>
+| ![メイン画面](./docs/info1.png) | ![パッケージ詳細](./docs/info2.png) |
+| --- | --- |
+| メイン画面 | パッケージ詳細 |
+| ![アップデートセンター](./docs/info3.png) | ![パッケージ登録](./docs/info4.png) |
+| アップデートセンター | パッケージ登録 |
 
 ---
 
@@ -71,16 +152,11 @@
 
 本ソフトでは、AviUtl2本体および推奨プラグインのセットアップをワンボタンで行えます。
 
-<table>
-  <tr>
-    <td><img src="./docs/setup1.png"><br>メイン画面</td>
-    <td><img src="./docs/setup2.png"><br>パッケージ詳細</td>
-  </tr>
-  <tr>
-    <td><img src="./docs/setup3.png"><br>アップデートセンター</td>
-    <td><img src="./docs/setup4.png"><br>パッケージ登録</td>
-  </tr>
-</table>
+| ![メイン画面](./docs/setup1.png) | ![パッケージ詳細](./docs/setup2.png) |
+| --- | --- |
+| メイン画面 | パッケージ詳細 |
+| ![アップデートセンター](./docs/setup3.png) | ![パッケージ登録](./docs/setup4.png) |
+| アップデートセンター | パッケージ登録 |
 
 ---
 
@@ -125,16 +201,8 @@
 
 ### 手動（推奨）
 
-1. https://github.com/Neosku/aviutl2-catalog/releases/latest から最新版をダウンロード
+1. https://github.com/kanade-ak/aviutl2-catalog/releases/latest から最新版をダウンロード
 2. ダウンロードしたインストーラー（.exe）を実行
-
-### Winget
-
-※ WinGet への登録／反映が遅れることがあります（最新バージョンが表示されない場合は、手動インストールをご利用ください）
-
-```powershell
-winget install --id Neosku.AviUtl2-Catalog -e
-```
 
 ## アップデート
 

@@ -45,6 +45,24 @@ export function buildDeselectedIds(items: EligibleItem[], selectedMap: SelectedM
   return items.filter((item) => !selectedMap[item.id]).map((item) => item.id);
 }
 
+/** 現在の表示対象に含まれるIDだけを更新し別環境/未表示の除外設定を保持する。 */
+export function mergeDeselectedNiconiCommonsIds(
+  previousDeselectedIds: readonly string[],
+  items: readonly EligibleItem[],
+  selectedMap: SelectedMap,
+): string[] {
+  const next = new Set(previousDeselectedIds.map((id) => id.trim()).filter(Boolean));
+  for (const item of items) {
+    if (!Object.prototype.hasOwnProperty.call(selectedMap, item.id)) continue;
+    if (selectedMap[item.id]) {
+      next.delete(item.id);
+    } else {
+      next.add(item.id);
+    }
+  }
+  return Array.from(next).toSorted();
+}
+
 export function buildSelectedNiconiCommonsIds(items: EligibleItem[], selectedMap: SelectedMap): string[] {
   const ids = items.filter((item) => selectedMap[item.id]).map((item) => item.niconiCommonsId);
   return Array.from(new Set(ids));

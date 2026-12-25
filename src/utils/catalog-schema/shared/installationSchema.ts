@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { nonEmptyStringArraySchema, nonEmptyStringSchema } from './commonSchema';
+import { nonEmptyStringArraySchema, nonEmptyStringSchema, sha256Schema } from './commonSchema';
 
 export const directUrlInstallerSourceSchema = z.object({
   type: z.literal('directUrl'),
@@ -85,6 +85,7 @@ export const installationSchema = z.object({
   source: installationSourceSchema,
   installSteps: z.array(installStepSchema),
   uninstallSteps: z.array(uninstallStepSchema),
+  downloadSha256: sha256Schema.optional(),
 });
 
 export type Installation = z.infer<typeof installationSchema>;

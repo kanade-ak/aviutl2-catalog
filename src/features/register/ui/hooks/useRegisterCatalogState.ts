@@ -1,22 +1,24 @@
-/**
- * カタログ読込・検索・選択状態を管理する hook
- */
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCatalog } from '@/utils/catalogStore';
-import { computeLatestVersion, createEmptyPackageForm, sourcePackageToForm } from '../../model/form';
+import { loadMarkdown, loadRegisterCatalogSource } from '@/utils/catalogClient';
+import { useCatalog, type PackageItem } from '@/utils/catalogStore';
+import { useExtensionSettings } from '@/utils/extensionSettings';
+import { normalize } from '@/utils/text';
+import { computeLatestVersion, createEmptyPackageForm } from '../../model/form';
 import {
   arrayToCommaList,
   cleanupImagePreviews,
   commaListToArray,
   getErrorMessage,
+  isHttpsUrl,
+  isMarkdownPath,
   normalizeArrayText,
+  samePackageId,
 } from '../../model/helpers';
+import { computeLegacyEntryRelevantHash, legacyEntryToForm } from '../../model/legacyCatalog';
+import { computeRegisterRelevantHash } from '../../model/registerTestRequirement';
 import type { RegisterCatalogItem, RegisterPackageForm } from '../../model/types';
 import type { RegisterMarkdownTab } from '../types';
-import { loadSourcePackage } from '@/utils/catalogClient';
-import type { PackageItem } from '@/utils/catalogStore';
-import { computeRegisterRelevantHash } from '../../model/registerTestRequirement';
 
 interface UseRegisterCatalogStateArgs {
   setPackageForm: React.Dispatch<React.SetStateAction<RegisterPackageForm>>;
@@ -24,9 +26,53 @@ interface UseRegisterCatalogStateArgs {
   setExpandedVersionKeys: React.Dispatch<React.SetStateAction<Set<string>>>;
   setError: React.Dispatch<React.SetStateAction<string>>;
   onUserEdit?: () => void;
+  suppressInitialAutoSelect?: boolean;
 }
 
-function catalogStoreItemToRegisterCatalogItem(item: PackageItem): RegisterCatalogItem {
+export function isRegisterItemMatchingTargetAuthors(
+  item: Pick<RegisterCatalogItem, 'author' | 'originalAuthor'>,
+  targetAuthorKeySet: ReadonlySet<string>,
+): boolean {
+  if (targetAuthorKeySet.size === 0) return false;
+  const authorKey = normalize(item.author || '');
+  if (authorKey && targetAuthorKeySet.has(authorKey)) return true;
+  const originalAuthorKey = normalize(item.originalAuthor || '');
+  return Boolean(originalAuthorKey) && targetAuthorKeySet.has(originalAuthorKey);
+}
+
+export function partitionRegisterCatalogPackages(
+  items: readonly RegisterCatalogItem[],
+  targetAuthorKeySet: ReadonlySet<string>,
+  showOtherPackages: boolean,
+): {
+  targetPackages: RegisterCatalogItem[];
+  otherPackages: RegisterCatalogItem[];
+  filteredPackages: RegisterCatalogItem[];
+} {
+  if (targetAuthorKeySet.size === 0) {
+    const all = [...items];
+    return { targetPackages: [], otherPackages: all, filteredPackages: all };
+  }
+  const targetPackages: RegisterCatalogItem[] = [];
+  const otherPackages: RegisterCatalogItem[] = [];
+  for (const item of items) {
+    if (isRegisterItemMatchingTargetAuthors(item, targetAuthorKeySet)) {
+      targetPackages.push(item);
+    } else if (showOtherPackages) {
+      otherPackages.push(item);
+    }
+  }
+  return {
+    targetPackages,
+    otherPackages,
+    filteredPackages: showOtherPackages ? [...targetPackages, ...otherPackages] : targetPackages,
+  };
+}
+
+function catalogStoreItemToRegisterCatalogItem(
+  item: PackageItem,
+  legacyHashMap: ReadonlyMap<string, string>,
+): RegisterCatalogItem {
   return {
     id: item.id,
     legacyId: item.legacyId,
@@ -34,6 +80,7 @@ function catalogStoreItemToRegisterCatalogItem(item: PackageItem): RegisterCatal
     packageRole: item.packageRole,
     name: item.name,
     author: item.author,
+    originalAuthor: item.originalAuthor,
     summary: item.summary,
     typeLabel: item.typeLabel,
     tags: item.tags,
@@ -41,7 +88,7 @@ function catalogStoreItemToRegisterCatalogItem(item: PackageItem): RegisterCatal
     latestReleaseDate: item.latestReleaseDate,
     popularity: item.popularity,
     trend: item.trend,
-    registerRelevantHash: undefined,
+    registerRelevantHash: legacyHashMap.get(item.id.toLowerCase()),
     deprecation: item.deprecation,
   };
 }
@@ -51,22 +98,28 @@ function mergeRegisterCatalogItems(
   currentItems: RegisterCatalogItem[],
   selectedPackageId: string,
 ): RegisterCatalogItem[] {
-  if (!selectedPackageId) {
-    return storeItems;
+  const existingHashMap = new Map<string, string>();
+  for (const existing of currentItems) {
+    if (existing.registerRelevantHash) existingHashMap.set(existing.id.toLowerCase(), existing.registerRelevantHash);
   }
-  const currentSelected = currentItems.find((item) => item.id === selectedPackageId);
-  if (!currentSelected) {
-    return storeItems;
-  }
-  return storeItems.map((item) =>
-    item.id === selectedPackageId
-      ? {
-          ...currentSelected,
-          popularity: item.popularity,
-          trend: item.trend,
-        }
-      : item,
-  );
+  const currentSelected = selectedPackageId
+    ? currentItems.find((item) => samePackageId(item.id, selectedPackageId))
+    : undefined;
+  const merged = storeItems.map((item) => {
+    if (currentSelected && samePackageId(item.id, selectedPackageId)) {
+      return {
+        ...currentSelected,
+        popularity: item.popularity,
+        trend: item.trend,
+        registerRelevantHash: item.registerRelevantHash ?? currentSelected.registerRelevantHash,
+      };
+    }
+    const preservedHash = item.registerRelevantHash ?? existingHashMap.get(item.id.toLowerCase());
+    return preservedHash ? { ...item, registerRelevantHash: preservedHash } : item;
+  });
+  if (currentSelected && !merged.some((item) => samePackageId(item.id, currentSelected.id)))
+    merged.push(currentSelected);
+  return merged;
 }
 
 export default function useRegisterCatalogState({
@@ -75,18 +128,38 @@ export default function useRegisterCatalogState({
   setExpandedVersionKeys,
   setError,
   onUserEdit,
+  suppressInitialAutoSelect = false,
 }: UseRegisterCatalogStateArgs) {
   const { t, i18n } = useTranslation('register');
   const catalogStore = useCatalog();
+  const { registerTargetAuthors, registerTargetAuthorKeySet, registerShowOtherPackages } = useExtensionSettings();
+  const targetAuthorKeySetRef = useRef(registerTargetAuthorKeySet);
+  targetAuthorKeySetRef.current = registerTargetAuthorKeySet;
+  const showOtherPackagesRef = useRef(registerShowOtherPackages);
+  showOtherPackagesRef.current = registerShowOtherPackages;
+  const [legacyRawEntries, setLegacyRawEntries] = useState<Record<string, unknown>[]>([]);
+  const [legacyBaseUrl, setLegacyBaseUrl] = useState('');
+  const [catalogSourceId, setCatalogSourceId] = useState('');
+  const [sourceContextReady, setSourceContextReady] = useState(false);
   const [catalogItems, setCatalogItems] = useState<RegisterCatalogItem[]>([]);
   const [catalogLoadState, setCatalogLoadState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
   const [catalogBaseUrl, setCatalogBaseUrl] = useState('');
   const [packageSearch, setPackageSearch] = useState('');
   const deferredPackageSearch = useDeferredValue(packageSearch);
   const [selectedPackageId, setSelectedPackageId] = useState('');
+  const [loadedPackageId, setLoadedPackageId] = useState('');
+  const [isSourceLoading, setIsSourceLoading] = useState(false);
+  const [sourceAppliedSeq, setSourceAppliedSeq] = useState(0);
   const sourceLoadSeqRef = useRef(0);
   const selectedPackageIdRef = useRef('');
   const sourceLoadedKeyRef = useRef('');
+  const newPackageModeRef = useRef(false);
+  const suppressInitialAutoSelectRef = useRef(suppressInitialAutoSelect);
+  suppressInitialAutoSelectRef.current = suppressInitialAutoSelect;
+  const legacyRawEntriesRef = useRef<Record<string, unknown>[]>([]);
+  const legacyBaseUrlRef = useRef('');
+  legacyRawEntriesRef.current = legacyRawEntries;
+  legacyBaseUrlRef.current = legacyBaseUrl;
   const [initialTags, setInitialTags] = useState<string[]>([]);
   const [currentTags, setCurrentTags] = useState<string[]>([]);
   const { allTags } = catalogStore;
@@ -95,28 +168,67 @@ export default function useRegisterCatalogState({
     selectedPackageIdRef.current = selectedPackageId;
   }, [selectedPackageId]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const ctx = await loadRegisterCatalogSource();
+        if (cancelled) return;
+        legacyRawEntriesRef.current = ctx.rawEntries;
+        legacyBaseUrlRef.current = ctx.baseUrl;
+        setLegacyRawEntries(ctx.rawEntries);
+        setLegacyBaseUrl(ctx.baseUrl);
+        setCatalogSourceId(ctx.sourceId);
+      } catch {
+        // 失敗は catalogStore.error が表示する
+      } finally {
+        if (!cancelled) setSourceContextReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [catalogStore.items]);
+
+  const buildLegacyHashMap = useCallback(() => {
+    const map = new Map<string, string>();
+    for (const raw of legacyRawEntriesRef.current) {
+      const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+      if (id) map.set(id.toLowerCase(), computeLegacyEntryRelevantHash(raw));
+    }
+    return map;
+  }, []);
+
   const tagCandidates = useMemo(() => {
-    const set = new Set<string>(allTags.map((tag) => String(tag || '')));
-    return Array.from(set).toSorted((a, b) => a.localeCompare(b, i18n.language));
-  }, [allTags, i18n.language]);
+    const counts = new Map<string, number>();
+    for (const tag of allTags) {
+      const cleaned = String(tag || '').trim();
+      if (cleaned && !counts.has(cleaned)) counts.set(cleaned, 0);
+    }
+    for (const item of catalogStore.items) {
+      for (const rawTag of item.tags ?? []) {
+        const cleaned = String(rawTag || '').trim();
+        if (cleaned) counts.set(cleaned, (counts.get(cleaned) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], i18n.language))
+      .map(([tag]) => tag);
+  }, [allTags, catalogStore.items, i18n.language]);
 
   const handleTagsChange = useCallback(
     (list: string[]) => {
       onUserEdit?.();
       const normalized = normalizeArrayText(list);
       setCurrentTags(normalized);
-      setPackageForm((prev) => ({
-        ...prev,
-        tagsText: arrayToCommaList(normalized),
-      }));
+      setPackageForm((prev) => ({ ...prev, tagsText: arrayToCommaList(normalized) }));
     },
     [onUserEdit, setPackageForm],
   );
 
   const applyTagList = useCallback((list: string[]) => {
-    const normalized = normalizeArrayText(list);
-    setInitialTags(normalized);
-    setCurrentTags(normalized);
+    setInitialTags(list);
+    setCurrentTags(list);
   }, []);
 
   const applyForm = useCallback(
@@ -125,6 +237,9 @@ export default function useRegisterCatalogState({
       setInitialTags(initialTagList);
       setCurrentTags(initialTagList);
       setCatalogBaseUrl(packageBasePath);
+      setLoadedPackageId(String(form.id || '').trim());
+      setIsSourceLoading(false);
+      setSourceAppliedSeq((prev) => prev + 1);
       setPackageForm((prev) => {
         cleanupImagePreviews(prev.images);
         return form;
@@ -135,39 +250,40 @@ export default function useRegisterCatalogState({
 
   const loadSourceForm = useCallback(
     async (item: RegisterCatalogItem, sequence: number) => {
-      const requestedLocale = i18n.language;
-      const result = await loadSourcePackage({
-        packageId: item.id,
-        requestedLocale,
-      });
-      if (sourceLoadSeqRef.current !== sequence) {
-        return;
+      const rawEntry = legacyRawEntriesRef.current.find(
+        (entry) => typeof entry.id === 'string' && samePackageId(entry.id, item.id),
+      );
+      if (!rawEntry) throw new Error(`カタログデータ内にパッケージ "${item.id}" が見つかりませんでした。`);
+      const baseUrl = legacyBaseUrlRef.current;
+      const rawDesc = typeof rawEntry.description === 'string' ? rawEntry.description.trim() : '';
+      let descriptionMarkdown = '';
+      if (isMarkdownPath(rawDesc) && !isHttpsUrl(rawDesc)) {
+        try {
+          descriptionMarkdown = await loadMarkdown(rawDesc, baseUrl);
+        } catch {
+          descriptionMarkdown = '';
+        }
       }
-      const form = sourcePackageToForm({
-        sourcePackage: result.package,
-        packageBasePath: result.packageBasePath,
-        descriptionMarkdown: result.markdown.description,
-        changelogMarkdown: result.markdown.changelog,
-        noticeMarkdown: result.markdown.notice,
-        locale: result.locale,
-      });
-      const latestReleaseDate = form.versions.at(-1)?.releaseDate ?? '';
+      if (sourceLoadSeqRef.current !== sequence) return;
+      const form = legacyEntryToForm({ entry: rawEntry, baseUrl, descriptionMarkdown });
       const nextEntry: RegisterCatalogItem = {
         ...item,
         name: form.name,
         author: form.author,
+        originalAuthor: form.originalAuthor || undefined,
         summary: form.summary,
         typeLabel: form.type,
         tags: commaListToArray(form.tagsText),
         latestVersion: computeLatestVersion(form),
-        latestReleaseDate,
+        latestReleaseDate: form.versions.at(-1)?.releaseDate ?? '',
         registerRelevantHash: computeRegisterRelevantHash(form),
       };
-      setCatalogItems((prev) => prev.map((entry) => (entry.id === nextEntry.id ? nextEntry : entry)));
-      sourceLoadedKeyRef.current = `${item.id}:${requestedLocale}`;
-      applyForm(form, result.packageBasePath);
+      setCatalogItems((prev) => prev.map((entry) => (samePackageId(entry.id, nextEntry.id) ? nextEntry : entry)));
+      sourceLoadedKeyRef.current = `${item.id}:v1`;
+      setError('');
+      applyForm(form, baseUrl);
     },
-    [applyForm, i18n.language],
+    [applyForm, setError],
   );
 
   const handleSelectPackage = useCallback(
@@ -176,8 +292,12 @@ export default function useRegisterCatalogState({
         sourceLoadSeqRef.current += 1;
         selectedPackageIdRef.current = '';
         sourceLoadedKeyRef.current = '';
+        newPackageModeRef.current = true;
         setSelectedPackageId('');
+        setLoadedPackageId('');
+        setIsSourceLoading(false);
         setInitialTags([]);
+        setCurrentTags([]);
         setCatalogBaseUrl('');
         setPackageForm((prev) => {
           cleanupImagePreviews(prev.images);
@@ -188,22 +308,26 @@ export default function useRegisterCatalogState({
         return;
       }
       const packageId = item.id || '';
+      newPackageModeRef.current = false;
       selectedPackageIdRef.current = packageId;
       sourceLoadedKeyRef.current = '';
       setSelectedPackageId(packageId);
+      setLoadedPackageId('');
+      setIsSourceLoading(true);
       setDescriptionTab('edit');
       setExpandedVersionKeys(new Set());
       const sequence = sourceLoadSeqRef.current + 1;
       sourceLoadSeqRef.current = sequence;
-      void loadSourceForm(item, sequence).catch((e: unknown) => {
-        setError(t('errors.catalogFetch', { detail: getErrorMessage(e) }));
+      void loadSourceForm(item, sequence).catch((error: unknown) => {
+        if (sourceLoadSeqRef.current === sequence) setIsSourceLoading(false);
+        setError(t('errors.catalogFetch', { detail: getErrorMessage(error) }));
       });
     },
     [loadSourceForm, setDescriptionTab, setError, setExpandedVersionKeys, setPackageForm, t],
   );
 
   useEffect(() => {
-    if (catalogStore.loading) {
+    if (catalogStore.loading || !sourceContextReady) {
       setCatalogLoadState('loading');
       return;
     }
@@ -213,11 +337,12 @@ export default function useRegisterCatalogState({
       return;
     }
 
-    const items = catalogStore.items.map(catalogStoreItemToRegisterCatalogItem);
+    const legacyHashMap = buildLegacyHashMap();
+    const nextItems = catalogStore.items.map((item) => catalogStoreItemToRegisterCatalogItem(item, legacyHashMap));
     const currentSelectedId = selectedPackageIdRef.current;
-    setCatalogItems((prev) => mergeRegisterCatalogItems(items, prev, currentSelectedId));
+    setCatalogItems((prev) => mergeRegisterCatalogItems(nextItems, prev, currentSelectedId));
     setCatalogLoadState('loaded');
-    if (!items.length) {
+    if (!nextItems.length) {
       selectedPackageIdRef.current = '';
       sourceLoadedKeyRef.current = '';
       setSelectedPackageId('');
@@ -229,28 +354,41 @@ export default function useRegisterCatalogState({
       return;
     }
 
-    const currentItem = currentSelectedId ? items.find((item) => item.id === currentSelectedId) : undefined;
+    const currentItem = currentSelectedId
+      ? nextItems.find((item) => samePackageId(item.id, currentSelectedId))
+      : undefined;
     if (currentItem) {
-      const loadedKey = `${currentSelectedId}:${i18n.language}`;
+      const loadedKey = `${currentSelectedId}:v1`;
       if (sourceLoadedKeyRef.current !== loadedKey) {
+        setIsSourceLoading(true);
         const sequence = sourceLoadSeqRef.current + 1;
         sourceLoadSeqRef.current = sequence;
-        void loadSourceForm(currentItem, sequence).catch((e: unknown) => {
-          setError(t('errors.catalogFetch', { detail: getErrorMessage(e) }));
+        void loadSourceForm(currentItem, sequence).catch((error: unknown) => {
+          if (sourceLoadSeqRef.current === sequence) setIsSourceLoading(false);
+          setError(t('errors.catalogFetch', { detail: getErrorMessage(error) }));
         });
       }
       return;
     }
 
-    const first = items[0];
+    if (newPackageModeRef.current || suppressInitialAutoSelectRef.current) return;
+    const prioritized = partitionRegisterCatalogPackages(
+      nextItems,
+      targetAuthorKeySetRef.current,
+      showOtherPackagesRef.current,
+    ).filteredPackages;
+    const first = prioritized[0];
     if (first) {
       selectedPackageIdRef.current = first.id;
       sourceLoadedKeyRef.current = '';
       setSelectedPackageId(first.id);
+      setLoadedPackageId('');
+      setIsSourceLoading(true);
       const sequence = sourceLoadSeqRef.current + 1;
       sourceLoadSeqRef.current = sequence;
-      void loadSourceForm(first, sequence).catch((e: unknown) => {
-        setError(t('errors.catalogFetch', { detail: getErrorMessage(e) }));
+      void loadSourceForm(first, sequence).catch((error: unknown) => {
+        if (sourceLoadSeqRef.current === sequence) setIsSourceLoading(false);
+        setError(t('errors.catalogFetch', { detail: getErrorMessage(error) }));
       });
       return;
     }
@@ -258,30 +396,44 @@ export default function useRegisterCatalogState({
     sourceLoadedKeyRef.current = '';
     setSelectedPackageId('');
   }, [
+    buildLegacyHashMap,
     catalogStore.error,
     catalogStore.items,
     catalogStore.loading,
-    i18n.language,
     loadSourceForm,
     setError,
     setPackageForm,
+    sourceContextReady,
     t,
   ]);
 
-  const filteredPackages = useMemo(() => {
-    const query = deferredPackageSearch.trim().toLowerCase();
+  const searchFilteredPackages = useMemo(() => {
+    const query = normalize(deferredPackageSearch.trim());
     if (!query) return catalogItems;
+    const terms = query.split(/\s+/).filter(Boolean);
     return catalogItems.filter((item) => {
-      const name = String(item?.name || '').toLowerCase();
-      const author = String(item?.author || '').toLowerCase();
-      return name.includes(query) || author.includes(query);
+      const haystack = [item?.name, item?.author, item?.originalAuthor, item?.id, item?.legacyId, item?.summary].map(
+        (value) => normalize(value || ''),
+      );
+      return terms.every((term) => haystack.some((field) => field.includes(term)));
     });
   }, [catalogItems, deferredPackageSearch]);
 
+  const { targetPackages, otherPackages, filteredPackages } = useMemo(
+    () =>
+      partitionRegisterCatalogPackages(searchFilteredPackages, registerTargetAuthorKeySet, registerShowOtherPackages),
+    [registerShowOtherPackages, registerTargetAuthorKeySet, searchFilteredPackages],
+  );
+
   const handleStartNewPackage = useCallback(() => {
+    sourceLoadSeqRef.current += 1;
+    newPackageModeRef.current = true;
     selectedPackageIdRef.current = '';
     sourceLoadedKeyRef.current = '';
     setSelectedPackageId('');
+    setLoadedPackageId('');
+    setIsSourceLoading(false);
+    setCatalogBaseUrl(legacyBaseUrlRef.current);
     setPackageForm((prev) => {
       cleanupImagePreviews(prev.images);
       return createEmptyPackageForm();
@@ -292,11 +444,30 @@ export default function useRegisterCatalogState({
     setExpandedVersionKeys(new Set());
   }, [setDescriptionTab, setExpandedVersionKeys, setPackageForm]);
 
-  const handlePackageSearchChange = useCallback((value: string) => {
-    setPackageSearch(value);
+  const prepareDraftRestore = useCallback((packageId: string) => {
+    const normalizedId = String(packageId || '').trim();
+    sourceLoadSeqRef.current += 1;
+    newPackageModeRef.current = true;
+    selectedPackageIdRef.current = normalizedId;
+    setLoadedPackageId(normalizedId);
+    setIsSourceLoading(false);
+    sourceLoadedKeyRef.current = normalizedId ? `${normalizedId}:v1` : '';
+    setCatalogBaseUrl(legacyBaseUrlRef.current);
   }, []);
 
+  const isPackageInCatalogStore = useCallback(
+    (packageId: string) => {
+      const normalizedId = String(packageId || '').trim();
+      return Boolean(normalizedId && catalogStore.items.some((entry) => samePackageId(entry.id, normalizedId)));
+    },
+    [catalogStore.items],
+  );
+
   return {
+    catalogSourceId,
+    legacyRawEntries,
+    setLegacyRawEntries,
+    legacyBaseUrl,
     catalogItems,
     setCatalogItems,
     catalogLoadState,
@@ -304,14 +475,23 @@ export default function useRegisterCatalogState({
     packageSearch,
     selectedPackageId,
     setSelectedPackageId,
+    loadedPackageId,
+    isSourceLoading,
+    sourceAppliedSeq,
     initialTags,
     currentTags,
     tagCandidates,
     filteredPackages,
+    targetAuthors: registerTargetAuthors,
+    showOtherPackages: registerShowOtherPackages,
+    targetPackages,
+    otherPackages,
     applyTagList,
     handleTagsChange,
     handleSelectPackage,
     handleStartNewPackage,
-    handlePackageSearchChange,
+    handlePackageSearchChange: setPackageSearch,
+    prepareDraftRestore,
+    isPackageInCatalogStore,
   };
 }

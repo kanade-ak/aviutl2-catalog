@@ -4,7 +4,7 @@
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/ui/Button';
-import { Moon, Sun } from 'lucide-react';
+import { Eye, Moon, Sun } from 'lucide-react';
 import PackageCard from '@/components/package-card/PackageCard';
 import type { RegisterPreviewSectionProps } from '../types';
 import { layout, surface, text } from '@/components/ui/_styles';
@@ -14,7 +14,9 @@ export default function RegisterPreviewSection({
   packageForm,
   currentTags,
   previewDarkMode,
+  canOpenFullPreview,
   onTogglePreviewDarkMode,
+  onOpenFullPreview,
 }: RegisterPreviewSectionProps) {
   const { t } = useTranslation(['register', 'common']);
   const fallbackUpdatedAtRef = useRef(new Date().toISOString());
@@ -62,12 +64,31 @@ export default function RegisterPreviewSection({
   );
   return (
     <section className={surface.cardSection}>
-      <div className={layout.rowBetweenGap2}>
+      <div className={layout.rowBetweenWrapGap2}>
         <h2 className={text.titleLg}>{t('preview.title')}</h2>
-        <Button variant="muted" size="compact" type="button" onClick={onTogglePreviewDarkMode} className="font-medium">
-          {previewDarkMode ? <Sun size={14} /> : <Moon size={14} />}
-          <span>{previewDarkMode ? t('preview.switchToLight') : t('preview.switchToDark')}</span>
-        </Button>
+        <div className={layout.inlineGap2}>
+          <Button
+            variant="primary"
+            size="compact"
+            type="button"
+            disabled={!canOpenFullPreview}
+            onClick={onOpenFullPreview}
+            className="font-medium"
+          >
+            <Eye size={14} />
+            <span>{t('preview.openFullPreview')}</span>
+          </Button>
+          <Button
+            variant="muted"
+            size="compact"
+            type="button"
+            onClick={onTogglePreviewDarkMode}
+            className="font-medium"
+          >
+            {previewDarkMode ? <Sun size={14} /> : <Moon size={14} />}
+            <span>{previewDarkMode ? t('preview.switchToLight') : t('preview.switchToDark')}</span>
+          </Button>
+        </div>
       </div>
       <div
         className={cn(

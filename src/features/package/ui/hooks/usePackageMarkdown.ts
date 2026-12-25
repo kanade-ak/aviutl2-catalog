@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react';
 import { loadMarkdown } from '@/utils/catalogClient';
+import { escapeHtml } from '@/utils/escapeHtml';
 import { isMarkdownFilePath, resolveMarkdownUrl } from '../../model/helpers';
 
 interface UsePackageMarkdownParams {
   markdownSource?: string;
   baseUrl?: string;
+  githubRef?: string;
   loadFailedMessage: string;
+  forceInline?: boolean;
 }
 
-export default function usePackageMarkdown({ markdownSource, baseUrl, loadFailedMessage }: UsePackageMarkdownParams) {
+export default function usePackageMarkdown({
+  markdownSource,
+  baseUrl,
+  githubRef,
+  loadFailedMessage,
+  forceInline = false,
+}: UsePackageMarkdownParams) {
   const [html, setHtml] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -24,16 +33,17 @@ export default function usePackageMarkdown({ markdownSource, baseUrl, loadFailed
       return;
     }
 
-    setLoading(isMarkdownFilePath(source));
+    const shouldFetchRemote = !forceInline && isMarkdownFilePath(source);
+    setLoading(shouldFetchRemote);
     setError('');
 
     void (async () => {
-      const { renderMarkdown } = await import('@/utils/markdown');
-
       try {
-        if (!isMarkdownFilePath(source)) {
+        const { renderMarkdownAsync } = await import('@/utils/markdown');
+        if (!shouldFetchRemote) {
+          const rendered = await renderMarkdownAsync(source, baseUrl || githubRef ? { baseUrl, githubRef } : undefined);
           if (!cancelled) {
-            setHtml(renderMarkdown(source));
+            setHtml(rendered);
             setLoading(false);
           }
           return;
@@ -41,16 +51,16 @@ export default function usePackageMarkdown({ markdownSource, baseUrl, loadFailed
 
         const markdownText = await loadMarkdown(source, baseUrl || '');
         const resolvedBaseUrl = resolveMarkdownUrl(source, baseUrl || '');
+        const rendered = await renderMarkdownAsync(markdownText, {
+          baseUrl: resolvedBaseUrl,
+          githubRef,
+        });
         if (!cancelled) {
-          setHtml(
-            renderMarkdown(markdownText, {
-              baseUrl: resolvedBaseUrl,
-            }),
-          );
+          setHtml(rendered);
         }
       } catch {
         if (!cancelled) {
-          setHtml(renderMarkdown(loadFailedMessage));
+          setHtml(escapeHtml(loadFailedMessage));
           setError(loadFailedMessage);
         }
       } finally {
@@ -63,7 +73,7 @@ export default function usePackageMarkdown({ markdownSource, baseUrl, loadFailed
     return () => {
       cancelled = true;
     };
-  }, [baseUrl, loadFailedMessage, markdownSource]);
+  }, [baseUrl, forceInline, githubRef, loadFailedMessage, markdownSource]);
 
   return {
     html,

@@ -1,11 +1,12 @@
 import { ExternalLink } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { page } from '@/components/ui/_styles';
 import { cn } from '@/lib/cn';
 import { openExternalLink } from '@/utils/externalLink';
+import { getConfiguredCatalogSource } from '@/utils/catalogSource';
 import { LINK_SECTIONS, type LinkEntry } from '../model/links';
 
 function isInternalHref(href: string): boolean {
@@ -23,6 +24,38 @@ function getDisplayHref(link: LinkEntry): string {
 export default function LinksPage() {
   const { t } = useTranslation('links');
   const navigate = useNavigate();
+  const [catalogRepositoryUrl, setCatalogRepositoryUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const source = await getConfiguredCatalogSource();
+        if (!cancelled) setCatalogRepositoryUrl(source.repositoryUrl);
+      } catch {
+        if (!cancelled) setCatalogRepositoryUrl('');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const sections = useMemo(
+    () =>
+      LINK_SECTIONS.map((section) => {
+        if (section.id !== 'catalog' || catalogRepositoryUrl === null) return section;
+        return {
+          ...section,
+          links: section.links
+            .map((link) =>
+              link.id === 'catalog-github-data' && catalogRepositoryUrl
+                ? { ...link, href: catalogRepositoryUrl }
+                : link,
+            )
+            .filter((link) => link.id !== 'catalog-github-data' || Boolean(catalogRepositoryUrl)),
+        };
+      }),
+    [catalogRepositoryUrl],
+  );
   const sectionStyles = useMemo(
     () =>
       Object.fromEntries(
@@ -37,7 +70,11 @@ export default function LinksPage() {
       return;
     }
 
-    await openExternalLink(link.href);
+    try {
+      await openExternalLink(link.href);
+    } catch {
+      // 外部ブラウザ起動失敗時はログのみ出力済み
+    }
   };
 
   return (
@@ -51,7 +88,7 @@ export default function LinksPage() {
         </div>
       </header>
 
-      {LINK_SECTIONS.map((section) => {
+      {sections.map((section) => {
         const SectionIcon = section.icon;
 
         return (

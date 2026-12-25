@@ -25,6 +25,8 @@
     "portable": "可攜",
     "standardDescription": "將外掛與腳本安裝到 ProgramData。",
     "portableDescription": "將外掛與腳本安裝到 aviutl2.exe 旁邊的 data 資料夾。",
+    "portableMismatchWarning": "在所選資料夾內偵測到 data 資料夾。存在 data 資料夾時 AviUtl2 會自動以可攜模式執行，請選擇可攜模式。",
+    "switchToPortable": "選擇可攜模式",
     "existing": {
       "title": "選擇資料夾",
       "description": "請選擇已安裝 AviUtl2 的資料夾",

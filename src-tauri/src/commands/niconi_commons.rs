@@ -21,10 +21,16 @@ pub struct NiconiCommonsExportPackageInput {
 }
 
 #[tauri::command]
-pub fn write_niconi_commons_ids(payload: NiconiCommonsExportInput) -> Result<(), String> {
+pub fn write_niconi_commons_ids(
+    payload: NiconiCommonsExportInput,
+    expected_profile_id: Option<String>,
+) -> Result<(), String> {
+    crate::paths::ensure_profile_matches(expected_profile_id.as_deref())?;
     let dirs = crate::paths::dirs();
+    // dirs 取得後に環境切替が割り込んでいないか再確認する
+    crate::paths::ensure_profile_matches(expected_profile_id.as_deref())?;
     fs::create_dir_all(&dirs.aviutl2_data).map_err(|e| e.to_string())?;
     let path = dirs.aviutl2_data.join("catalog-niconi-commons-id.json");
     let json = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?;
-    fs::write(path, format!("{json}\n")).map_err(|e| e.to_string())
+    crate::paths::atomic_write_bytes(&path, format!("{json}\n").as_bytes()).map_err(|e| e.to_string())
 }

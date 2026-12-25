@@ -5,7 +5,7 @@ import { memo, useCallback } from 'react';
 import type { MouseEvent, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/ui/Button';
-import { Calendar, ChevronDown, Folder, FolderOpen, Plus } from 'lucide-react';
+import { Calendar, ChevronDown, Folder, FolderOpen, Plus, RefreshCw } from 'lucide-react';
 import type { VersionItemProps } from '../types';
 import DeleteButton from '../components/DeleteButton';
 import VersionFileCard from './VersionFileCard';
@@ -22,6 +22,7 @@ const VersionItem = memo(
     removeVersionFile,
     updateVersionFile,
     chooseFileForHash,
+    recalculateVersionHashes,
     openDatePicker,
     versionDateRefs,
   }: VersionItemProps) {
@@ -148,16 +149,30 @@ const VersionItem = memo(
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{t('versions.filesTitle')}</h3>
                 <p className={text.mutedXs}>{t('versions.filesHint')}</p>
               </div>
-              <Button
-                variant="secondary"
-                size="compact"
-                type="button"
-                className="gap-1.5"
-                onClick={() => addVersionFile(version.key)}
-              >
-                <Plus size={14} />
-                <span>{t('versions.addFile')}</span>
-              </Button>
+              <div className={layout.wrapItemsGap2}>
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  type="button"
+                  className="gap-1.5"
+                  onClick={() => recalculateVersionHashes(version.key)}
+                  disabled={version.files.length === 0}
+                  title="保存先パス ({pluginsDir} 等) の実ファイルから xxh128 を一括再計算します"
+                >
+                  <RefreshCw size={14} />
+                  <span>インストール先から一括計算</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  type="button"
+                  className="gap-1.5"
+                  onClick={() => addVersionFile(version.key)}
+                >
+                  <Plus size={14} />
+                  <span>{t('versions.addFile')}</span>
+                </Button>
+              </div>
             </div>
             <div className="space-y-3">
               {version.files.map((file, idx) => (
@@ -197,6 +212,7 @@ const VersionItem = memo(
     prev.removeVersionFile === next.removeVersionFile &&
     prev.updateVersionFile === next.updateVersionFile &&
     prev.chooseFileForHash === next.chooseFileForHash &&
+    prev.recalculateVersionHashes === next.recalculateVersionHashes &&
     prev.openDatePicker === next.openDatePicker &&
     prev.versionDateRefs === next.versionDateRefs,
 );

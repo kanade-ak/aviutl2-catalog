@@ -2,8 +2,6 @@ import { createBundledHighlighter } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { escapeHtml } from '../escapeHtml';
 
-const HIGHLIGHT_POLL_INTERVAL_MS = 50;
-const HIGHLIGHT_MAX_POLL_ATTEMPTS = 100;
 const HIGHLIGHT_THEME = 'dark-plus';
 
 type HighlightLanguage = 'json' | 'jsonc' | 'lua' | 'markdown' | 'powershell' | 'toml';
@@ -20,6 +18,8 @@ const supportedLanguageAliases: Record<string, HighlightLanguage> = {
   toml: 'toml',
 };
 
+const FENCED_CODE_LANG_RE = /(?:^|\n)[ \t>*-]*(?:`{3,}|~{3,})[ \t]*([^\s`~]+)/g;
+
 const createHighlighter = createBundledHighlighter<HighlightLanguage, typeof HIGHLIGHT_THEME>({
   langs: {
     json: () => import('shiki/dist/langs/json.mjs'),
@@ -35,46 +35,54 @@ const createHighlighter = createBundledHighlighter<HighlightLanguage, typeof HIG
   engine: () => createJavaScriptRegexEngine(),
 });
 
-let highlighterPromise: ReturnType<typeof createHighlighter> | null = null;
+type BundledHighlighter = Awaited<ReturnType<typeof createHighlighter>>;
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+let highlighterPromise: Promise<BundledHighlighter> | null = null;
+let resolvedHighlighter: BundledHighlighter | null = null;
 
 function normalizeLanguage(lang: string): HighlightLanguage | null {
   const normalized = lang.trim().toLowerCase();
   return supportedLanguageAliases[normalized] ?? null;
 }
 
-function getHighlighter(): ReturnType<typeof createHighlighter> {
-  highlighterPromise ??= createHighlighter({
-    langs: ['json', 'jsonc', 'lua', 'markdown', 'powershell', 'toml'],
-    themes: [HIGHLIGHT_THEME],
-  });
-  return highlighterPromise;
-}
-
-async function spawnHighlight(code: string, lang: string, nonce: string) {
-  const normalizedLang = normalizeLanguage(lang);
-  if (!normalizedLang) return;
-
-  try {
-    const highlighter = await getHighlighter();
-    const highlighted = highlighter.codeToHtml(code, { lang: normalizedLang, theme: HIGHLIGHT_THEME });
-    for (let attempt = 0; attempt < HIGHLIGHT_MAX_POLL_ATTEMPTS; attempt += 1) {
-      const el = document.querySelector(`pre[data-highlight-nonce="${nonce}"]`);
-      if (el) {
-        el.outerHTML = highlighted;
-        return;
-      }
-      await sleep(HIGHLIGHT_POLL_INTERVAL_MS);
+export function hasHighlightableCodeBlock(markdown: string): boolean {
+  FENCED_CODE_LANG_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = FENCED_CODE_LANG_RE.exec(markdown)) !== null) {
+    if (normalizeLanguage(match[1])) {
+      return true;
     }
-  } catch {}
+  }
+  return false;
 }
 
-/** shikiでコードを非同期的にハイライトする。 */
+export async function ensureHighlighterLoaded(): Promise<void> {
+  if (resolvedHighlighter) return;
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighter({
+      langs: ['json', 'jsonc', 'lua', 'markdown', 'powershell', 'toml'],
+      themes: [HIGHLIGHT_THEME],
+    })
+      .then((instance) => {
+        resolvedHighlighter = instance;
+        return instance;
+      })
+      .catch((error) => {
+        highlighterPromise = null;
+        throw error;
+      });
+  }
+  await highlighterPromise;
+}
+
 export function highlight(code: string, lang: string): string {
-  const nonce = Math.random().toString(36).slice(2);
-  void spawnHighlight(code, lang, nonce);
-  return `<pre data-highlight-nonce="${nonce}"><code class="language-${escapeHtml(lang)}">${escapeHtml(code)}</code></pre>`;
+  const normalizedLang = normalizeLanguage(lang);
+  if (normalizedLang && resolvedHighlighter) {
+    try {
+      return resolvedHighlighter.codeToHtml(code, { lang: normalizedLang, theme: HIGHLIGHT_THEME });
+    } catch {}
+  }
+  const trimmedLang = lang.trim();
+  const langClass = trimmedLang ? ` class="language-${escapeHtml(trimmedLang)}"` : '';
+  return `<pre><code${langClass}>${escapeHtml(code)}</code></pre>`;
 }

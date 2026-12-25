@@ -59,7 +59,7 @@ export default function UpdatesPage() {
             items={activeUpdatableItems}
             emptyMessage={pausedPackageUpdatesLoaded ? t('empty.available') : t('empty.loadingPaused')}
             itemProgress={itemProgress}
-            bulkUpdating={bulkUpdating || !pausedPackageUpdatesLoaded}
+            bulkUpdating={bulkUpdating || hasAnyItemUpdating || !pausedPackageUpdatesLoaded}
             pausedPackageIds={pausedPackageIdSet}
             pauseBusyIds={pauseBusyIdSet}
             changelogEntries={changelogEntries}
@@ -76,7 +76,7 @@ export default function UpdatesPage() {
               items={pausedUpdatableItems}
               emptyMessage={t('empty.paused')}
               itemProgress={itemProgress}
-              bulkUpdating={bulkUpdating}
+              bulkUpdating={bulkUpdating || hasAnyItemUpdating}
               pausedPackageIds={pausedPackageIdSet}
               pauseBusyIds={pauseBusyIdSet}
               changelogEntries={changelogEntries}

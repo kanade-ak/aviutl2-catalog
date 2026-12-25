@@ -18,11 +18,22 @@ export default function PackageSidebarSection({
   noticeLoading,
   renderableLicenses,
   licenseTypesLabel,
+  rollbackTarget,
+  blockedByPolicy,
+  policyBlockedMessage,
+  isPackageBlocked,
+  isAuthorBlocked,
   onOpenNotice,
   onOpenLicense,
   onDownload,
   onUpdate,
   onRemove,
+  onRollback,
+  onHidePackage,
+  onHideAuthor,
+  onUnblockPackage,
+  onUnblockAuthor,
+  previewActions,
 }: PackageSidebarSectionProps) {
   return (
     <aside className="flex flex-col gap-4 lg:gap-0 h-full">
@@ -46,9 +57,20 @@ export default function PackageSidebarSection({
           busyAction={busyAction}
           isBusy={isBusy}
           progress={progress}
+          rollbackTarget={rollbackTarget}
+          blockedByPolicy={blockedByPolicy}
+          policyBlockedMessage={policyBlockedMessage}
+          isPackageBlocked={isPackageBlocked}
+          isAuthorBlocked={isAuthorBlocked}
           onDownload={onDownload}
           onUpdate={onUpdate}
           onRemove={onRemove}
+          onRollback={onRollback}
+          onHidePackage={onHidePackage}
+          onHideAuthor={onHideAuthor}
+          onUnblockPackage={onUnblockPackage}
+          onUnblockAuthor={onUnblockAuthor}
+          previewActions={previewActions}
         />
       </div>
       <PackageSidebarBackLink listLink={listLink} listLabel={listLabel} listLinkState={listLinkState} />

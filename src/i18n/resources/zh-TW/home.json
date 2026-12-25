@@ -2,8 +2,38 @@
   "shared": {
     "all": "全部"
   },
-  "searchPlaceholder": "依套件名稱、作者或關鍵字搜尋...",
+  "searchPlaceholder": "依套件名稱、作者、關鍵字、URL、author: 等搜尋...",
+  "clearSearch": "清除搜尋",
+  "searchSuggestions": {
+    "title": "搜尋運算子",
+    "negatedHint": "排除條件 (-)",
+    "operators": {
+      "author": "作者",
+      "tag": "標籤",
+      "type": "類型",
+      "license": "授權",
+      "source": "來源",
+      "id": "套件 ID"
+    },
+    "matchedCount": "符合「{{query}}」：{{matched}} / {{total}} 項",
+    "showingPopular": "常用 {{shown}} / 共 {{total}} 項",
+    "showingAll": "共 {{total}} 項",
+    "showAll": "顯示全部 ({{total}})",
+    "collapse": "收合",
+    "noMatches": "沒有符合「{{query}}」的候選",
+    "syntaxHint": "空白：AND / -詞：排除 / \"片語\"：精確片語 / OR：任一符合 / 支援 GitHub 與 Niconi Commons URL"
+  },
+  "refreshCatalog": "重新載入目錄",
+  "refreshingCatalog": "正在重新載入…",
+  "catalogCacheStatus": "快取：{{source}} / 最後取得：{{date}}",
+  "unknownDate": "未知",
   "filters": {
+    "tagMode": "標籤匹配條件",
+    "tagModeAny": "匹配任一",
+    "tagModeAll": "匹配全部",
+    "excludePrefix": "排除：",
+    "searchTags": "搜尋標籤…",
+    "tagExcludeHint": "按住 Shift 點擊標籤可將其排除。",
     "label": "篩選",
     "tagFilter": "標籤篩選",
     "closeInstallMenu": "關閉安裝狀態選單",
@@ -21,10 +51,18 @@
     "title": "目前的篩選條件下沒有符合的套件",
     "clear": "清除篩選"
   },
+  "pendingPreview": {
+    "title": "待送出預覽",
+    "count": "{{count}}項",
+    "description": "目前位於套件註冊頁面「待送出列表」中的套件。點擊卡片即可預覽實際詳情頁。",
+    "openRegister": "開啟套件註冊頁面"
+  },
   "categories": {},
   "installStatus": {
     "installed": "已安裝",
-    "not_installed": "未安裝"
+    "not_installed": "未安裝",
+    "updates": "有更新",
+    "favorites": "收藏"
   },
   "deprecationStatus": {
     "active": "隱藏已棄用",
@@ -34,7 +72,10 @@
     "popularity_desc": "人氣",
     "trend_desc": "熱門",
     "added_desc": "最近新增",
-    "updated_desc": "最近更新"
+    "updated_desc": "最近更新",
+    "name_asc": "名稱 A–Z",
+    "name_desc": "名稱 Z–A",
+    "author_asc": "按作者"
   },
   "errors": {
     "dataDirUnavailable": "無法判定資料夾。請在設定中確認 AviUtl2 資料夾。",

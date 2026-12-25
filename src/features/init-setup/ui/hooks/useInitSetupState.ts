@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { getErrorMessage } from '../../model/helpers';
-import { useUpdatePrompt } from '@/features/app-update/useUpdatePrompt';
+import { useAppUpdate } from '@/features/app-update/AppUpdateProvider';
 import useInitSetupBulkInstall from './useInitSetupBulkInstall';
 import useInitSetupConfig from './useInitSetupConfig';
 import useInitSetupFlow from './useInitSetupFlow';
@@ -24,7 +24,7 @@ export default function useInitSetupState() {
     },
   });
 
-  const { updateInfo, updateBusy, updateError, confirmUpdate, dismissUpdate } = useUpdatePrompt();
+  const { updateInfo, updateBusy, updateError, confirmUpdate, dismissUpdate } = useAppUpdate();
 
   async function runDetailsNext({
     rootPath,
@@ -87,6 +87,7 @@ export default function useInitSetupState() {
     setAviutlRoot: flow.setAviutlRoot,
     portable: flow.portable,
     setPortable: flow.setPortable,
+    portableModeMismatch: flow.portableModeMismatch,
     installDir: flow.installDir,
     setInstallDir: flow.setInstallDir,
     savingInstallDetails: flow.savingInstallDetails,

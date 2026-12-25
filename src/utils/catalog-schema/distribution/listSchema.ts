@@ -46,7 +46,7 @@ export const catalogListPackageSchema = z
 export const catalogListSchema = z.object({
   schemaVersion: z.number().int().nonnegative(),
   locale: localeSchema,
-  generatedAt: generatedAtSchema,
+  generatedAt: generatedAtSchema.optional(),
   packages: z.array(catalogListPackageSchema),
 });
 

@@ -1,844 +1,515 @@
 import * as tauriFs from '@tauri-apps/plugin-fs';
 import * as tauriHttp from '@tauri-apps/plugin-http';
-import type { ZodType } from 'zod';
+import * as z from 'zod';
 import { catalogDetailSchema, type CatalogDetail } from '@/utils/catalog-schema/distribution/detailSchema';
 import { catalogInstallSchema, type CatalogInstall } from '@/utils/catalog-schema/distribution/installSchema';
 import { catalogListSchema, type CatalogList } from '@/utils/catalog-schema/distribution/listSchema';
-import { manifestSchema, type CatalogManifest } from '@/utils/catalog-schema/distribution/manifestSchema';
 import { catalogMetricsSchema, type CatalogMetrics } from '@/utils/catalog-schema/distribution/metricsSchema';
 import { catalogVersionsSchema, type CatalogVersions } from '@/utils/catalog-schema/distribution/versionsSchema';
 import {
-  sourceContentSchema,
-  sourceInstallSchema,
-  sourceMetaSchema,
-  sourceVersionsSchema,
-  type SourcePackage,
-} from '@/utils/catalog-schema/source/sourceSchema';
-import { resolveRequestedLocale } from '@/utils/catalog-schema/utils/localeResolver';
-import {
   dirnamePath,
   isUrlLike,
-  joinPath,
   normalizeLocalPathSegments,
   resolvePathOrUrl,
   resolveUrl,
 } from '@/utils/catalog-schema/utils/pathUtils';
-import { resolveSourcePackagePaths, type SourcePackagePathSet } from '@/utils/catalog-schema/utils/sourcePathResolver';
+import {
+  getCatalogSourceCacheKey,
+  getConfiguredCatalogSource,
+  type ResolvedCatalogSource,
+} from '@/utils/catalogSource';
 import { formatUnknownError } from '@/utils/errors';
-import { ipc } from '@/utils/invokeIpc';
+import {
+  adaptLegacyCatalogIndex,
+  validateLegacyCatalogIndex,
+  type LegacyCatalogBundle,
+} from '@/utils/legacyCatalogAdapter';
 import { logError } from '@/utils/logging';
-import { getSettings } from '@/utils/settings';
 
-const CATALOG_CACHE_ROOT = 'catalog';
-const MANIFEST_CACHE_FILE = `${CATALOG_CACHE_ROOT}/manifest.json`;
+const CATALOG_CACHE_ROOT = 'catalog/v1';
+const LEGACY_INDEX_CACHE_FILE = 'catalog/index.json';
 const DEFAULT_TIMEOUT_MS = 10000;
+const MARKDOWN_CACHE_TTL_MS = 5 * 60 * 1000;
 
 type CacheSource = 'remote' | 'cache' | 'local';
 
-type ManifestArtifact = CatalogManifest['paths']['versions'];
-
-type ManifestContext = {
-  manifest: CatalogManifest;
-  previousManifest: CatalogManifest | null;
-  manifestSource: CacheSource;
-  manifestUrl: string;
-  manifestBaseUrl: string;
-  manifestBaseLocation: CatalogBaseLocation;
+type V1Context = {
+  source: ResolvedCatalogSource;
+  bundle: LegacyCatalogBundle;
+  rawEntries: Record<string, unknown>[];
+  resolvedLocation: string;
+  baseUrl: string;
+  cacheSource: CacheSource;
+  fetchedAt: string;
 };
 
-type CatalogManifestLocation =
-  | {
-      kind: 'remote';
-      manifestUrl: string;
-    }
-  | {
-      kind: 'local';
-      manifestPath: string;
-    };
-
-type CatalogBaseLocation =
-  | {
-      kind: 'remote';
-      baseUrl: string;
-    }
-  | {
-      kind: 'local';
-      basePath: string;
-    };
-
-type DistributionArtifactLoadResult<T> = {
-  data: T;
-  source: CacheSource;
-  artifactBaseUrl: string;
+type CatalogResultMetadata = {
+  source: ResolvedCatalogSource;
+  cacheSource: CacheSource;
+  fetchedAt: string;
 };
 
-export type CatalogBootstrapLoadResult = {
-  manifest: CatalogManifest;
+export type CatalogBootstrapLoadResult = CatalogResultMetadata & {
   locale: string;
   list: CatalogList;
   versions: CatalogVersions;
   metrics: CatalogMetrics;
-  sources: {
-    manifest: CacheSource;
-    list: CacheSource;
-    versions: CacheSource;
-    metrics: CacheSource;
-  };
+  install?: CatalogInstall;
+  detail?: CatalogDetail;
   baseUrls: {
-    manifest: string;
     list: string;
     versions: string;
     metrics: string;
   };
 };
 
-export type CatalogInstallLoadResult = {
-  manifest: CatalogManifest;
+export type CatalogInstallLoadResult = CatalogResultMetadata & {
   install: CatalogInstall;
-  sources: {
-    manifest: CacheSource;
-    install: CacheSource;
-  };
   baseUrls: {
-    manifest: string;
     install: string;
   };
 };
 
-export type CatalogDetailLoadResult = {
-  manifest: CatalogManifest;
+export type CatalogDetailLoadResult = CatalogResultMetadata & {
   locale: string;
   detail: CatalogDetail;
-  sources: {
-    manifest: CacheSource;
-    detail: CacheSource;
-  };
   baseUrls: {
-    manifest: string;
     detail: string;
   };
 };
 
-export type SourcePackageLoadResult = {
-  package: SourcePackage;
-  locale: string;
-  paths: SourcePackagePathSet;
-  packageBasePath: string;
-  markdown: {
-    description: string;
-    changelog: string;
-    notice: string;
-  };
+export type RegisterCatalogSourceContext = {
+  kind: 'v1';
+  rawEntries: Record<string, unknown>[];
+  baseUrl: string;
+  sourceId: string;
 };
 
-let manifestContextPromise: Promise<ManifestContext> | null = null;
-let installCatalogPromise: Promise<CatalogInstallLoadResult> | null = null;
-const detailCatalogPromises = new Map<string, Promise<CatalogDetailLoadResult>>();
-const markdownPromises = new Map<string, Promise<string>>();
-const sourcePackagePromises = new Map<string, Promise<SourcePackageLoadResult>>();
-
-export function clearCatalogClientSessionCache(): void {
-  manifestContextPromise = null;
-  installCatalogPromise = null;
-  detailCatalogPromises.clear();
-  markdownPromises.clear();
-  sourcePackagePromises.clear();
+export interface SetupConfigPayload {
+  corePackageId: string;
+  requiredPluginIds: string[];
 }
 
-export async function loadBootstrapCatalog(
-  options: {
-    requestedLocale?: string | null;
-    timeoutMs?: number;
-  } = {},
-): Promise<CatalogBootstrapLoadResult> {
-  const timeoutMs = normalizeTimeout(options.timeoutMs);
-  const context = await loadManifestContext(timeoutMs);
-  const locale = resolveRequestedLocale(
-    options.requestedLocale,
-    context.manifest.locales,
-    context.manifest.fallbackLocale,
-  );
-  const listArtifact = context.manifest.paths.list[locale];
-  if (!listArtifact) {
-    throw new Error(`catalog list artifact is missing for locale "${locale}"`);
-  }
-
-  const [listResult, versionsResult, metricsResult] = await Promise.all([
-    loadDistributionArtifact({
-      context,
-      currentArtifact: listArtifact,
-      previousArtifact: context.previousManifest?.paths.list[locale],
-      schema: catalogListSchema,
-      timeoutMs,
-      cacheLabel: `catalog-list/${locale}`,
-    }),
-    loadDistributionArtifact({
-      context,
-      currentArtifact: context.manifest.paths.versions,
-      previousArtifact: context.previousManifest?.paths.versions,
-      schema: catalogVersionsSchema,
-      timeoutMs,
-      cacheLabel: 'catalog-versions',
-    }),
-    loadDistributionArtifact({
-      context,
-      currentArtifact: context.manifest.paths.metrics,
-      previousArtifact: context.previousManifest?.paths.metrics,
-      schema: catalogMetricsSchema,
-      timeoutMs,
-      cacheLabel: 'catalog-metrics',
-    }),
-  ]);
-
-  return {
-    manifest: context.manifest,
-    locale,
-    list: listResult.data,
-    versions: versionsResult.data,
-    metrics: metricsResult.data,
-    sources: {
-      manifest: context.manifestSource,
-      list: listResult.source,
-      versions: versionsResult.source,
-      metrics: metricsResult.source,
-    },
-    baseUrls: {
-      manifest: context.manifestBaseUrl,
-      list: listResult.artifactBaseUrl,
-      versions: versionsResult.artifactBaseUrl,
-      metrics: metricsResult.artifactBaseUrl,
-    },
-  };
-}
-
-export async function loadInstallCatalog(
-  options: {
-    timeoutMs?: number;
-  } = {},
-): Promise<CatalogInstallLoadResult> {
-  if (installCatalogPromise) {
-    return await installCatalogPromise;
-  }
-
-  const promise = loadInstallCatalogInternal(options).catch((error: unknown) => {
-    installCatalogPromise = null;
-    throw error;
-  });
-  installCatalogPromise = promise;
-  return await promise;
-}
-
-async function loadInstallCatalogInternal(options: { timeoutMs?: number }): Promise<CatalogInstallLoadResult> {
-  const timeoutMs = normalizeTimeout(options.timeoutMs);
-  const context = await loadManifestContext(timeoutMs);
-  const installResult = await loadDistributionArtifact({
-    context,
-    currentArtifact: context.manifest.paths.install,
-    previousArtifact: context.previousManifest?.paths.install,
-    schema: catalogInstallSchema,
-    timeoutMs,
-    cacheLabel: 'catalog-install',
-  });
-
-  return {
-    manifest: context.manifest,
-    install: installResult.data,
-    sources: {
-      manifest: context.manifestSource,
-      install: installResult.source,
-    },
-    baseUrls: {
-      manifest: context.manifestBaseUrl,
-      install: installResult.artifactBaseUrl,
-    },
-  };
-}
-
-export async function loadDetailCatalog(
-  options: {
-    requestedLocale?: string | null;
-    timeoutMs?: number;
-  } = {},
-): Promise<CatalogDetailLoadResult> {
-  const timeoutMs = normalizeTimeout(options.timeoutMs);
-  const context = await loadManifestContext(timeoutMs);
-  const locale = resolveRequestedLocale(
-    options.requestedLocale,
-    context.manifest.locales,
-    context.manifest.fallbackLocale,
-  );
-  const cachedPromise = detailCatalogPromises.get(locale);
-  if (cachedPromise) {
-    return await cachedPromise;
-  }
-
-  const promise = loadDetailCatalogInternal({ context, locale, timeoutMs }).catch((error: unknown) => {
-    detailCatalogPromises.delete(locale);
-    throw error;
-  });
-  detailCatalogPromises.set(locale, promise);
-  return await promise;
-}
-
-async function loadDetailCatalogInternal(options: {
-  context: ManifestContext;
-  locale: string;
-  timeoutMs: number;
-}): Promise<CatalogDetailLoadResult> {
-  const detailArtifact = options.context.manifest.paths.detail[options.locale];
-  if (!detailArtifact) {
-    throw new Error(`catalog detail artifact is missing for locale "${options.locale}"`);
-  }
-
-  const detailResult = await loadDistributionArtifact({
-    context: options.context,
-    currentArtifact: detailArtifact,
-    previousArtifact: options.context.previousManifest?.paths.detail[options.locale],
-    schema: catalogDetailSchema,
-    timeoutMs: options.timeoutMs,
-    cacheLabel: `catalog-detail/${options.locale}`,
-  });
-
-  return {
-    manifest: options.context.manifest,
-    locale: options.locale,
-    detail: detailResult.data,
-    sources: {
-      manifest: options.context.manifestSource,
-      detail: detailResult.source,
-    },
-    baseUrls: {
-      manifest: options.context.manifestBaseUrl,
-      detail: detailResult.artifactBaseUrl,
-    },
-  };
-}
-
-export async function loadMarkdown(
-  markdownSource: string,
-  baseUrl: string,
-  options: {
-    timeoutMs?: number;
-  } = {},
-): Promise<string> {
-  const resolvedUrl = resolvePathOrUrl(baseUrl, markdownSource);
-  const cachedPromise = markdownPromises.get(resolvedUrl);
-  if (cachedPromise) {
-    return await cachedPromise;
-  }
-
-  const timeoutMs = normalizeTimeout(options.timeoutMs);
-  const promise = readTextLocation(resolvedUrl, timeoutMs).catch((error: unknown) => {
-    markdownPromises.delete(resolvedUrl);
-    throw error;
-  });
-  markdownPromises.set(resolvedUrl, promise);
-  return await promise;
-}
-
-export async function loadSourcePackage(options: {
-  packageId: string;
+export interface CatalogLoadOptions {
   requestedLocale?: string | null;
   timeoutMs?: number;
-}): Promise<SourcePackageLoadResult> {
-  const packageId = options.packageId.trim();
-  const localeCandidates = buildSourceLocaleCandidates(options.requestedLocale);
-  const cacheKey = `${packageId}:${localeCandidates.join('|')}`;
-  const cachedPromise = sourcePackagePromises.get(cacheKey);
-  if (cachedPromise) {
-    return await cachedPromise;
-  }
-
-  const promise = loadSourcePackageInternal({
-    packageId,
-    localeCandidates,
-    timeoutMs: normalizeTimeout(options.timeoutMs),
-  }).catch((error: unknown) => {
-    sourcePackagePromises.delete(cacheKey);
-    throw error;
-  });
-  sourcePackagePromises.set(cacheKey, promise);
-  return await promise;
+  source?: ResolvedCatalogSource;
+  allowCache?: boolean;
+  refresh?: boolean;
 }
 
-async function loadSourcePackageInternal(options: {
-  packageId: string;
-  localeCandidates: string[];
-  timeoutMs: number;
-}): Promise<SourcePackageLoadResult> {
-  const sourcePackagesRoot = getSourcePackagesRoot();
-  const basePaths = resolveSourcePackagePaths(
-    sourcePackagesRoot,
-    options.packageId,
-    options.localeCandidates[0] ?? 'ja',
+type CachedMarkdownEntry = {
+  promise: Promise<string>;
+  expiresAt: number;
+};
+
+const contextPromises = new Map<string, Promise<V1Context>>();
+const markdownPromises = new Map<string, CachedMarkdownEntry>();
+const cacheMetadataSchema = z.object({
+  sourceId: z.string(),
+  resolvedLocation: z.string(),
+  fetchedAt: z.string(),
+});
+const setupConfigSchema = z.object({
+  corePackageId: z.string().trim().min(1),
+  requiredPluginIds: z.array(z.string().trim().min(1)).min(1),
+});
+const githubCommitSchema = z.object({ sha: z.string().regex(/^[0-9a-fA-F]{40}$/) });
+
+type CacheMetadata = z.infer<typeof cacheMetadataSchema>;
+
+export function clearMarkdownSessionCache(): void {
+  markdownPromises.clear();
+}
+
+export function clearCatalogClientSessionCache(): void {
+  contextPromises.clear();
+  markdownPromises.clear();
+}
+
+function toRawLegacyEntries(payload: unknown[]): Record<string, unknown>[] {
+  return payload.filter(
+    (entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry),
   );
-  const [meta, install, versions] = await Promise.all([
-    readSourceJson(basePaths.metaPath, sourceMetaSchema, options.timeoutMs),
-    readSourceJson(basePaths.installPath, sourceInstallSchema, options.timeoutMs),
-    readSourceJson(basePaths.versionsPath, sourceVersionsSchema, options.timeoutMs),
-  ]);
+}
 
-  let lastError: unknown = null;
-  for (const locale of options.localeCandidates) {
-    const paths = resolveSourcePackagePaths(sourcePackagesRoot, options.packageId, locale);
-    try {
-      const content = await readSourceJson(paths.contentPath, sourceContentSchema, options.timeoutMs);
-      const [description, changelog, notice] = await Promise.all([
-        readSourceMarkdown(paths.packageBasePath, content.description.markdownSource, options.timeoutMs),
-        readOptionalSourceMarkdown(paths.packageBasePath, content.changelog?.markdownSource, options.timeoutMs),
-        readOptionalSourceMarkdown(paths.packageBasePath, content.notice?.markdownSource, options.timeoutMs),
-      ]);
-
-      return {
-        package: {
-          meta,
-          content,
-          install,
-          versions,
-        },
-        locale,
-        paths,
-        packageBasePath: paths.packageBasePath,
-        markdown: {
-          description,
-          changelog,
-          notice,
-        },
-      };
-    } catch (error: unknown) {
-      lastError = error;
-      await logError(`[catalogClient] source package ${options.packageId}/${locale}: ${formatUnknownError(error)}`);
+function createContext(
+  source: ResolvedCatalogSource,
+  payload: unknown[],
+  resolvedLocation: string,
+  cacheSource: CacheSource,
+  fetchedAt: string,
+): V1Context {
+  validateLegacyCatalogIndex(payload);
+  const bundle = adaptLegacyCatalogIndex(payload, 'ja');
+  catalogListSchema.parse(bundle.list);
+  catalogVersionsSchema.parse(bundle.versions);
+  catalogMetricsSchema.parse(bundle.metrics);
+  catalogInstallSchema.parse(bundle.install);
+  catalogDetailSchema.parse(bundle.detail);
+  const rawEntries = toRawLegacyEntries(payload);
+  for (const entry of rawEntries) {
+    const id = typeof entry.id === 'string' ? entry.id.trim() : '';
+    if (entry.installer != null && id && !bundle.install.packages[id]) {
+      throw new Error(`Installer definition is invalid or unsupported for ${id}`);
     }
   }
-
-  throw new Error(`source package content is unavailable for ${options.packageId}: ${formatUnknownError(lastError)}`);
-}
-
-async function loadManifestContext(timeoutMs: number): Promise<ManifestContext> {
-  if (manifestContextPromise) {
-    return await manifestContextPromise;
-  }
-
-  const promise = createManifestContext(timeoutMs).catch((error: unknown) => {
-    manifestContextPromise = null;
-    throw error;
-  });
-  manifestContextPromise = promise;
-  return await promise;
-}
-
-async function createManifestContext(timeoutMs: number): Promise<ManifestContext> {
-  const manifestLocation = await getConfiguredManifestLocation();
-  const manifestUrl = getManifestLocationLabel(manifestLocation);
-
-  if (manifestLocation.kind === 'local') {
-    const localManifest = await readJsonWithSchema(manifestLocation.manifestPath, manifestSchema, timeoutMs);
-    const manifestBaseLocation: CatalogBaseLocation = {
-      kind: 'local',
-      basePath: dirnamePath(manifestLocation.manifestPath),
-    };
-    return {
-      manifest: localManifest.data,
-      previousManifest: null,
-      manifestSource: 'local',
-      manifestUrl,
-      manifestBaseUrl: manifestBaseLocation.basePath,
-      manifestBaseLocation,
-    };
-  }
-
-  const cachedManifest = await tryReadCachedJson(MANIFEST_CACHE_FILE, manifestSchema, 'manifest cache read failed');
-
-  try {
-    const remoteManifest = await readJsonWithSchema(manifestUrl, manifestSchema, timeoutMs);
-    await writeCachedJson(MANIFEST_CACHE_FILE, remoteManifest.data);
-    const manifestBaseUrl = resolveUrl(remoteManifest.resolvedLocation, '.');
-    return {
-      manifest: remoteManifest.data,
-      previousManifest: cachedManifest,
-      manifestSource: 'remote',
-      manifestUrl: remoteManifest.resolvedLocation,
-      manifestBaseUrl,
-      manifestBaseLocation: {
-        kind: 'remote',
-        baseUrl: manifestBaseUrl,
-      },
-    };
-  } catch (error: unknown) {
-    await logError(`[catalogClient] manifest fetch failed: ${formatUnknownError(error)}`);
-    if (!cachedManifest) {
-      throw new Error(`catalog manifest is unavailable: ${formatUnknownError(error)}`, { cause: error });
-    }
-    return {
-      manifest: cachedManifest,
-      previousManifest: cachedManifest,
-      manifestSource: 'cache',
-      manifestUrl,
-      manifestBaseUrl: resolveUrl(manifestUrl, '.'),
-      manifestBaseLocation: {
-        kind: 'remote',
-        baseUrl: resolveUrl(manifestUrl, '.'),
-      },
-    };
-  }
-}
-
-async function loadDistributionArtifact<T>(options: {
-  context: ManifestContext;
-  currentArtifact: ManifestArtifact;
-  previousArtifact: ManifestArtifact | undefined;
-  schema: ZodType<T>;
-  timeoutMs: number;
-  cacheLabel: string;
-}): Promise<DistributionArtifactLoadResult<T>> {
-  const cachePath = resolveCachePath(options.currentArtifact);
-  const artifactLocation = resolveDistributionArtifactLocation(
-    options.context.manifestBaseLocation,
-    options.currentArtifact,
-  );
-  const artifactBaseUrl = resolveDistributionBaseLocation(
-    options.context.manifestBaseLocation,
-    options.currentArtifact,
-  );
-
-  if (options.context.manifestSource === 'local') {
-    const localData = await readZstdJsonWithSchema(artifactLocation, options.schema, options.timeoutMs);
-    return {
-      data: localData,
-      source: 'local',
-      artifactBaseUrl,
-    };
-  }
-
-  const shouldPreferCache =
-    options.context.manifestSource === 'cache' ||
-    options.previousArtifact?.zstd.sha256 === options.currentArtifact.zstd.sha256;
-
-  if (shouldPreferCache) {
-    try {
-      const cached = await readCachedJson(cachePath, options.schema);
-      return {
-        data: cached,
-        source: 'cache',
-        artifactBaseUrl,
-      };
-    } catch (error: unknown) {
-      if (options.context.manifestSource === 'cache') {
-        throw new Error(`${options.cacheLabel} cache is unavailable: ${formatUnknownError(error)}`, { cause: error });
-      }
-      await logError(`[catalogClient] ${options.cacheLabel} cache miss: ${formatUnknownError(error)}`);
-    }
-  }
-
-  if (options.context.manifestSource !== 'remote') {
-    throw new Error(`${options.cacheLabel} is unavailable because no remote manifest is loaded`);
-  }
-
-  const remoteData = await readZstdJsonWithSchema(artifactLocation, options.schema, options.timeoutMs);
-  await writeCachedJson(cachePath, remoteData);
   return {
-    data: remoteData,
-    source: 'remote',
-    artifactBaseUrl,
+    source,
+    bundle,
+    rawEntries,
+    resolvedLocation,
+    baseUrl: isUrlLike(resolvedLocation) ? resolveUrl(resolvedLocation, '.') : dirnamePath(resolvedLocation),
+    cacheSource,
+    fetchedAt,
   };
 }
 
-async function readJsonWithSchema<T>(
-  location: string,
-  schema: ZodType<T>,
-  timeoutMs: number,
-): Promise<{
-  data: T;
-  resolvedLocation: string;
-}> {
-  const remotePayload = isUrlLike(location) ? await fetchJsonText(location, timeoutMs) : null;
-  const sourceLabel = remotePayload ? remotePayload.resolvedUrl : normalizeLocalPathSegments(location);
-  const raw = remotePayload ? remotePayload.text : await tauriFs.readTextFile(normalizeLocalPathSegments(location));
-
-  let payload: unknown;
-  try {
-    payload = JSON.parse(raw);
-  } catch (error: unknown) {
-    throw new Error(`failed to parse JSON from ${sourceLabel}: ${formatUnknownError(error)}`, { cause: error });
-  }
-
-  return {
-    data: schema.parse(payload),
-    resolvedLocation: sourceLabel,
-  };
+async function cachePaths(source: ResolvedCatalogSource): Promise<{ index: string; setup: string; metadata: string }> {
+  const root = `${CATALOG_CACHE_ROOT}/${await getCatalogSourceCacheKey(source)}`;
+  return { index: `${root}/index.json`, setup: `${root}/setup.json`, metadata: `${root}/metadata.json` };
 }
 
-async function readZstdJsonWithSchema<T>(location: string, schema: ZodType<T>, timeoutMs: number): Promise<T> {
-  let compressedBytes: number[];
-  try {
-    compressedBytes = isUrlLike(location)
-      ? await fetchBinaryBytes(location, timeoutMs)
-      : Array.from(await tauriFs.readFile(normalizeLocalPathSegments(location)));
-  } catch (error: unknown) {
-    throw new Error(`failed to read zstd payload from ${location}: ${formatUnknownError(error)}`, { cause: error });
-  }
-
-  let jsonText = '';
-  try {
-    jsonText = await ipc.decompressZstdToUtf8({ bytes: compressedBytes });
-  } catch (error: unknown) {
-    throw new Error(`failed to decompress zstd payload from ${location}: ${formatUnknownError(error)}`, {
-      cause: error,
-    });
-  }
-
-  let payload: unknown;
-  try {
-    payload = JSON.parse(jsonText);
-  } catch (error: unknown) {
-    throw new Error(`failed to parse decompressed JSON from ${location}: ${formatUnknownError(error)}`, {
-      cause: error,
-    });
-  }
-
-  return schema.parse(payload);
-}
-
-async function fetchText(url: string, timeoutMs: number): Promise<string> {
-  const response = await fetchResponse(url, timeoutMs);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`);
-  }
-  return await response.text();
-}
-
-async function fetchJsonText(url: string, timeoutMs: number): Promise<{ text: string; resolvedUrl: string }> {
-  const response = await fetchResponse(url, timeoutMs);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`);
-  }
-  return {
-    text: await response.text(),
-    resolvedUrl: response.url || url,
-  };
-}
-
-async function fetchBinaryBytes(url: string, timeoutMs: number): Promise<number[]> {
-  const response = await fetchResponse(url, timeoutMs);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`);
-  }
-  const buffer = await response.arrayBuffer();
-  return Array.from(new Uint8Array(buffer));
-}
-
-async function readSourceJson<T>(location: string, schema: ZodType<T>, timeoutMs: number): Promise<T> {
-  const raw = await readTextLocation(location, timeoutMs);
-  let payload: unknown;
-  try {
-    payload = JSON.parse(raw);
-  } catch (error: unknown) {
-    throw new Error(`failed to parse source JSON ${location}: ${formatUnknownError(error)}`, { cause: error });
-  }
-  return schema.parse(payload);
-}
-
-async function readOptionalSourceMarkdown(
-  packageBasePath: string,
-  markdownSource: string | undefined,
-  timeoutMs: number,
-): Promise<string> {
-  const source = typeof markdownSource === 'string' ? markdownSource.trim() : '';
-  if (!source) {
-    return '';
-  }
-
-  try {
-    return await readTextLocation(resolveSourceAssetPath(packageBasePath, source), timeoutMs);
-  } catch (error: unknown) {
-    await logError(`[catalogClient] source markdown ${source}: ${formatUnknownError(error)}`);
-    return '';
-  }
-}
-
-async function readSourceMarkdown(packageBasePath: string, markdownSource: string, timeoutMs: number): Promise<string> {
-  const source = markdownSource.trim();
-  if (!source) {
-    throw new Error('source markdown path is empty');
-  }
-  return await readTextLocation(resolveSourceAssetPath(packageBasePath, source), timeoutMs);
-}
-
-async function readTextLocation(location: string, timeoutMs: number): Promise<string> {
-  if (isUrlLike(location)) {
-    return await fetchText(location, timeoutMs);
-  }
-  return await tauriFs.readTextFile(normalizeLocalPathSegments(location));
-}
-
-function resolveSourceAssetPath(packageBasePath: string, relativePathOrUrl: string): string {
-  if (isUrlLike(relativePathOrUrl)) {
-    return relativePathOrUrl;
-  }
-  if (isUrlLike(packageBasePath)) {
-    return resolveUrl(packageBasePath, relativePathOrUrl);
-  }
-  return joinPath(packageBasePath, relativePathOrUrl);
-}
-
-async function fetchResponse(url: string, timeoutMs: number): Promise<Response> {
-  return await new Promise<Response>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new Error(`request timed out after ${timeoutMs}ms: ${url}`));
-    }, timeoutMs);
-
-    void (async () => {
-      try {
-        const response = await tauriHttp.fetch(url);
-        clearTimeout(timer);
-        resolve(response);
-      } catch (error: unknown) {
-        clearTimeout(timer);
-        reject(error);
-      }
-    })();
-  });
-}
-
-async function tryReadCachedJson<T>(relPath: string, schema: ZodType<T>, logLabel: string): Promise<T | null> {
-  try {
-    return await readCachedJson(relPath, schema);
-  } catch (error: unknown) {
-    await logError(`[catalogClient] ${logLabel}: ${formatUnknownError(error)}`);
-    return null;
-  }
-}
-
-async function readCachedJson<T>(relPath: string, schema: ZodType<T>): Promise<T> {
+async function readCachedJson(relPath: string): Promise<unknown> {
   const raw = await tauriFs.readTextFile(relPath, { baseDir: tauriFs.BaseDirectory.AppConfig });
-  let payload: unknown;
-  try {
-    payload = JSON.parse(raw);
-  } catch (error: unknown) {
-    throw new Error(`failed to parse cache JSON ${relPath}: ${formatUnknownError(error)}`, { cause: error });
-  }
-  return schema.parse(payload);
+  return JSON.parse(raw);
 }
 
 async function writeCachedJson(relPath: string, data: unknown): Promise<void> {
-  const dirPath = dirname(relPath);
-  if (dirPath) {
-    await tauriFs.mkdir(dirPath, { baseDir: tauriFs.BaseDirectory.AppConfig, recursive: true });
+  const normalized = relPath.replace(/\\/g, '/');
+  const lastSlash = normalized.lastIndexOf('/');
+  if (lastSlash > 0) {
+    await tauriFs.mkdir(normalized.slice(0, lastSlash), {
+      baseDir: tauriFs.BaseDirectory.AppConfig,
+      recursive: true,
+    });
   }
-  await tauriFs.writeTextFile(relPath, JSON.stringify(data, null, 2), {
-    baseDir: tauriFs.BaseDirectory.AppConfig,
-  });
-}
-
-function resolveCachePath(artifact: ManifestArtifact): string {
-  const artifactJsonPath = artifact.json?.path ?? stripZstdSuffix(artifact.zstd.path);
-  return `${CATALOG_CACHE_ROOT}/${normalizeRelativePath(artifactJsonPath)}`;
-}
-
-function resolveDistributionArtifactLocation(baseLocation: CatalogBaseLocation, artifact: ManifestArtifact): string {
-  return resolveBaseLocationPath(baseLocation, artifact.zstd.path);
-}
-
-function resolveDistributionBaseLocation(baseLocation: CatalogBaseLocation, artifact: ManifestArtifact): string {
-  const artifactLocation = resolveDistributionArtifactLocation(baseLocation, artifact);
-  if (isUrlLike(artifactLocation)) {
-    return resolveUrl(artifactLocation, '.');
+  const tmpPath = `${relPath}.${Date.now()}.${Math.random().toString(16).slice(2, 8)}.tmp`;
+  try {
+    await tauriFs.writeTextFile(tmpPath, JSON.stringify(data, null, 2), {
+      baseDir: tauriFs.BaseDirectory.AppConfig,
+    });
+    await tauriFs.rename(tmpPath, relPath, {
+      oldPathBaseDir: tauriFs.BaseDirectory.AppConfig,
+      newPathBaseDir: tauriFs.BaseDirectory.AppConfig,
+    });
+  } catch (error) {
+    try {
+      if (await tauriFs.exists(tmpPath, { baseDir: tauriFs.BaseDirectory.AppConfig })) {
+        await tauriFs.remove(tmpPath, { baseDir: tauriFs.BaseDirectory.AppConfig });
+      }
+    } catch {}
+    throw error;
   }
-  return dirnamePath(artifactLocation);
 }
 
-function resolveBaseLocationPath(baseLocation: CatalogBaseLocation, relativePath: string): string {
-  if (isUrlLike(relativePath)) {
-    return relativePath;
+async function readSourceCache(source: ResolvedCatalogSource): Promise<V1Context | null> {
+  try {
+    const paths = await cachePaths(source);
+    const metadata = cacheMetadataSchema.parse(await readCachedJson(paths.metadata));
+    if (metadata.sourceId !== source.sourceId) return null;
+    const payload = await readCachedJson(paths.index);
+    if (!Array.isArray(payload)) return null;
+    return createContext(source, payload, metadata.resolvedLocation, 'cache', metadata.fetchedAt);
+  } catch (error) {
+    await logError(`[catalogClient] source cache read failed: ${formatUnknownError(error)}`);
   }
-  if (baseLocation.kind === 'remote') {
-    return resolveUrl(baseLocation.baseUrl, relativePath);
-  }
-  return joinPath(baseLocation.basePath, relativePath);
-}
 
-function stripZstdSuffix(path: string): string {
-  if (!/\.zst$/i.test(path)) {
-    throw new Error(`artifact zstd path must end with .zst: ${path}`);
-  }
-  return path.replace(/\.zst$/i, '');
-}
-
-function normalizeRelativePath(path: string): string {
-  return path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
-}
-
-function dirname(path: string): string {
-  const normalized = normalizeRelativePath(path);
-  const lastSlashIndex = normalized.lastIndexOf('/');
-  return lastSlashIndex >= 0 ? normalized.slice(0, lastSlashIndex) : '';
-}
-
-async function getConfiguredManifestLocation(): Promise<CatalogManifestLocation> {
-  const settings = await getSettings();
-  const localModeEnabled = settings.local_mode_enabled === true;
-  const localManifestPath = String(settings.local_manifest_path || '').trim();
-  if (localModeEnabled) {
-    if (!localManifestPath) {
-      throw new Error('local manifest path is not configured');
+  if (source.kind === 'official') {
+    try {
+      const payload = await readCachedJson(LEGACY_INDEX_CACHE_FILE);
+      if (Array.isArray(payload)) {
+        return createContext(source, payload, source.indexLocation, 'cache', '');
+      }
+    } catch (error) {
+      await logError(`[catalogClient] legacy official cache read failed: ${formatUnknownError(error)}`);
     }
-    return {
-      kind: 'local',
-      manifestPath: localManifestPath,
-    };
+  }
+  return null;
+}
+
+async function fetchWithFullTimeout<T>(
+  url: string,
+  timeoutMs: number,
+  readBody: (response: Response) => Promise<T>,
+): Promise<T> {
+  if (new URL(url).protocol !== 'https:') throw new Error(`Catalog URL must use HTTPS: ${url}`);
+  const controller = new AbortController();
+  const { promise: timeoutPromise, reject } = Promise.withResolvers<never>();
+  const timer = setTimeout(() => {
+    controller.abort();
+    reject(new Error(`request timed out after ${timeoutMs}ms: ${url}`));
+  }, timeoutMs);
+
+  try {
+    return await Promise.race([
+      (async () => {
+        const response = await tauriHttp.fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+        const resolvedUrl = response.url || url;
+        if (new URL(resolvedUrl).protocol !== 'https:') {
+          throw new Error(`Catalog redirect must use HTTPS: ${resolvedUrl}`);
+        }
+        return await readBody(response);
+      })(),
+      timeoutPromise,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchJsonText(url: string, timeoutMs: number): Promise<{ text: string; resolvedLocation: string }> {
+  return fetchWithFullTimeout(url, timeoutMs, async (response) => ({
+    text: await response.text(),
+    resolvedLocation: response.url || url,
+  }));
+}
+
+async function readRawJson(
+  location: string,
+  timeoutMs: number,
+): Promise<{ payload: unknown; resolvedLocation: string }> {
+  const remote = isUrlLike(location);
+  const resolvedLocation = remote ? location : normalizeLocalPathSegments(location);
+  const raw = remote
+    ? await fetchJsonText(location, timeoutMs)
+    : { text: await tauriFs.readTextFile(resolvedLocation), resolvedLocation };
+  try {
+    return { payload: JSON.parse(raw.text), resolvedLocation: raw.resolvedLocation };
+  } catch (error) {
+    throw new Error(`failed to parse JSON from ${raw.resolvedLocation}: ${formatUnknownError(error)}`, {
+      cause: error,
+    });
+  }
+}
+
+async function createV1Context(
+  source: ResolvedCatalogSource,
+  timeoutMs: number,
+  allowCache: boolean,
+): Promise<V1Context> {
+  if (source.kind === 'local') {
+    const local = await readRawJson(source.indexLocation, timeoutMs);
+    if (!Array.isArray(local.payload)) throw new Error('Catalog source must be a V1 index.json array');
+    return createContext(source, local.payload, local.resolvedLocation, 'local', new Date().toISOString());
   }
 
-  const raw = typeof import.meta.env.VITE_REMOTE === 'string' ? import.meta.env.VITE_REMOTE.trim() : '';
-  if (!raw) {
-    throw new Error('VITE_REMOTE is not configured');
+  try {
+    const remote = await readRawJson(source.indexLocation, timeoutMs);
+    if (!Array.isArray(remote.payload)) throw new Error('Catalog source must be a V1 index.json array');
+    const fetchedAt = new Date().toISOString();
+    return createContext(source, remote.payload, remote.resolvedLocation, 'remote', fetchedAt);
+  } catch (error) {
+    await logError(`[catalogClient] catalog fetch failed: ${formatUnknownError(error)}`);
+    if (allowCache) {
+      const cached = await readSourceCache(source);
+      if (cached) return cached;
+    }
+    throw new Error(`catalog is unavailable from ${source.sourceId}: ${formatUnknownError(error)}`, { cause: error });
   }
-  if (isUrlLike(raw)) {
-    return {
-      kind: 'remote',
-      manifestUrl: raw,
-    };
-  }
+}
 
-  const origin =
-    typeof window !== 'undefined' && window.location && window.location.href
-      ? window.location.href
-      : 'app://localhost/';
+const persistGenerations = new Map<string, number>();
+
+async function persistContext(context: V1Context, setup?: SetupConfigPayload): Promise<void> {
+  if (context.cacheSource !== 'remote') return;
+  const { source, resolvedLocation, fetchedAt } = context;
+  const generation = (persistGenerations.get(source.sourceId) ?? 0) + 1;
+  persistGenerations.set(source.sourceId, generation);
+  try {
+    const paths = await cachePaths(source);
+    const metadata: CacheMetadata = { sourceId: source.sourceId, resolvedLocation, fetchedAt };
+    if (persistGenerations.get(source.sourceId) !== generation) return;
+    await writeCachedJson(paths.index, context.rawEntries);
+    if (setup) {
+      if (persistGenerations.get(source.sourceId) !== generation) return;
+      await writeCachedJson(paths.setup, setup);
+    }
+    // metadata.json を最後に書くことで index / setup の途中失敗時に新世代のメタデータだけが残るのを防ぐ。
+    if (persistGenerations.get(source.sourceId) !== generation) return;
+    await writeCachedJson(paths.metadata, metadata);
+  } catch (error) {
+    await logError(`[catalogClient] source cache write failed: ${formatUnknownError(error)}`);
+  }
+}
+
+async function loadV1Context(options: CatalogLoadOptions): Promise<V1Context> {
+  const source = options.source ?? (await getConfiguredCatalogSource());
+  const timeoutMs = normalizeTimeout(options.timeoutMs);
+  const allowCache = options.allowCache !== false;
+  const key = source.sourceId;
+  if (!allowCache || options.refresh || !contextPromises.has(key)) {
+    if (!allowCache || options.refresh) {
+      markdownPromises.clear();
+    }
+    const promise = createV1Context(source, timeoutMs, allowCache)
+      .then(async (context) => {
+        if (contextPromises.get(key) === promise) await persistContext(context);
+        return context;
+      })
+      .catch((error) => {
+        if (contextPromises.get(key) === promise) contextPromises.delete(key);
+        throw error;
+      });
+    contextPromises.set(key, promise);
+  }
+  return await contextPromises.get(key)!;
+}
+
+export async function loadBootstrapCatalog(options: CatalogLoadOptions = {}): Promise<CatalogBootstrapLoadResult> {
+  return bootstrapResult(await loadV1Context(options));
+}
+
+function bootstrapResult(context: V1Context): CatalogBootstrapLoadResult {
   return {
-    kind: 'remote',
-    manifestUrl: new URL(raw, origin).toString(),
+    source: context.source,
+    cacheSource: context.cacheSource,
+    fetchedAt: context.fetchedAt,
+    locale: context.bundle.locale,
+    list: context.bundle.list,
+    versions: context.bundle.versions,
+    metrics: context.bundle.metrics,
+    install: context.bundle.install,
+    detail: context.bundle.detail,
+    baseUrls: { list: context.baseUrl, versions: context.baseUrl, metrics: context.baseUrl },
   };
 }
 
-function getManifestLocationLabel(location: CatalogManifestLocation): string {
-  return location.kind === 'remote' ? location.manifestUrl : normalizeLocalPathSegments(location.manifestPath);
+// 未確定の index をパッケージ操作やオフライン起動へ公開しない。
+export async function prepareCatalog(source: ResolvedCatalogSource, mode: 'validate' | 'refresh') {
+  const context = await createV1Context(source, DEFAULT_TIMEOUT_MS, mode === 'refresh');
+  const setup =
+    mode === 'validate'
+      ? setupConfigSchema.parse((await readRawJson(source.setupLocation, DEFAULT_TIMEOUT_MS)).payload)
+      : undefined;
+  const missingSetupIds = setup
+    ? [...new Set([setup.corePackageId, ...setup.requiredPluginIds])].filter(
+        (id) =>
+          !context.bundle.versions.packages[id]?.versions.length ||
+          !context.bundle.install.packages[id]?.installation.installSteps.length,
+      )
+    : [];
+  return {
+    result: bootstrapResult(context),
+    missingSetupIds,
+    publish() {
+      if (missingSetupIds.length) throw new Error(`Invalid setup.json: ${missingSetupIds.join(', ')}`);
+      contextPromises.set(source.sourceId, Promise.resolve(context));
+      clearMarkdownSessionCache();
+      return persistContext(context, setup);
+    },
+  };
 }
 
-function getSourcePackagesRoot(): string {
-  const raw =
-    typeof import.meta.env.VITE_SOURCE_PACKAGES_ROOT === 'string'
-      ? import.meta.env.VITE_SOURCE_PACKAGES_ROOT.trim()
-      : '';
-  if (!raw) {
-    throw new Error('VITE_SOURCE_PACKAGES_ROOT is not configured');
-  }
-  if (isUrlLike(raw)) {
-    return raw;
-  }
-  return raw;
+export async function loadInstallCatalog(options: CatalogLoadOptions = {}): Promise<CatalogInstallLoadResult> {
+  const context = await loadV1Context(options);
+  return {
+    source: context.source,
+    cacheSource: context.cacheSource,
+    fetchedAt: context.fetchedAt,
+    install: context.bundle.install,
+    baseUrls: { install: context.baseUrl },
+  };
 }
 
-function buildSourceLocaleCandidates(requestedLocale: string | null | undefined): string[] {
-  const candidates = new Set<string>();
-  const requested = typeof requestedLocale === 'string' ? requestedLocale.trim() : '';
-  if (requested) {
-    candidates.add(requested);
-    const language = requested.split('-')[0]?.trim();
-    if (language) {
-      candidates.add(language);
+export async function loadDetailCatalog(options: CatalogLoadOptions = {}): Promise<CatalogDetailLoadResult> {
+  const context = await loadV1Context(options);
+  return {
+    source: context.source,
+    cacheSource: context.cacheSource,
+    fetchedAt: context.fetchedAt,
+    locale: context.bundle.locale,
+    detail: context.bundle.detail,
+    baseUrls: { detail: context.baseUrl },
+  };
+}
+
+export async function resolveGithubCommitSha(
+  source: ResolvedCatalogSource,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<string> {
+  if (source.kind !== 'github') throw new Error('Commit resolution is only available for GitHub sources');
+  const ref = source.ref.split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${source.repository}/commits/${ref}`;
+  return await fetchWithFullTimeout(url, normalizeTimeout(timeoutMs), async (response) => {
+    const payload = githubCommitSchema.parse(await response.json());
+    return payload.sha.toLowerCase();
+  });
+}
+
+export async function loadSetupConfig(options: CatalogLoadOptions = {}): Promise<SetupConfigPayload> {
+  const source = options.source ?? (await getConfiguredCatalogSource());
+  const timeoutMs = normalizeTimeout(options.timeoutMs);
+  const allowCache = options.allowCache !== false;
+  if (source.kind !== 'local') {
+    const paths = await cachePaths(source);
+    try {
+      const remote = await readRawJson(source.setupLocation, timeoutMs);
+      const parsed = setupConfigSchema.parse(remote.payload);
+      try {
+        await writeCachedJson(paths.setup, parsed);
+      } catch (error) {
+        await logError(`[catalogClient] setup cache write failed: ${formatUnknownError(error)}`);
+      }
+      return parsed;
+    } catch (error) {
+      if (!allowCache) throw error;
+      await logError(`[catalogClient] setup fetch failed: ${formatUnknownError(error)}`);
+      const cached = await readCachedJson(paths.setup);
+      return setupConfigSchema.parse(cached);
     }
   }
-  candidates.add('ja');
-  return Array.from(candidates);
+  if (source.kind === 'local') {
+    const location = source.setupLocation;
+    const local = await readRawJson(location, timeoutMs);
+    return setupConfigSchema.parse(local.payload);
+  }
+  throw new Error(`setup.json is unavailable from ${source.sourceId}`);
+}
+
+export function loadMarkdown(
+  markdownSource: string,
+  baseUrl: string,
+  options: { timeoutMs?: number; refresh?: boolean; cacheTtlMs?: number } = {},
+): Promise<string> {
+  const resolvedLocation = resolvePathOrUrl(baseUrl, markdownSource);
+  const now = Date.now();
+  if (!options.refresh) {
+    const cached = markdownPromises.get(resolvedLocation);
+    if (cached && cached.expiresAt > now) {
+      return cached.promise;
+    }
+    if (cached) {
+      markdownPromises.delete(resolvedLocation);
+    }
+  }
+  const timeoutMs = normalizeTimeout(options.timeoutMs);
+  const cacheTtlMs =
+    Number.isFinite(options.cacheTtlMs) && options.cacheTtlMs != null && options.cacheTtlMs >= 0
+      ? options.cacheTtlMs
+      : MARKDOWN_CACHE_TTL_MS;
+  const promise = (
+    isUrlLike(resolvedLocation)
+      ? fetchWithFullTimeout(resolvedLocation, timeoutMs, (response) => response.text())
+      : tauriFs.readTextFile(normalizeLocalPathSegments(resolvedLocation))
+  ).catch((error) => {
+    if (markdownPromises.get(resolvedLocation)?.promise === promise) {
+      markdownPromises.delete(resolvedLocation);
+    }
+    throw error;
+  });
+  if (cacheTtlMs > 0) {
+    markdownPromises.set(resolvedLocation, { promise, expiresAt: now + cacheTtlMs });
+  }
+  return promise;
+}
+
+export async function loadRegisterCatalogSource(
+  options: CatalogLoadOptions = {},
+): Promise<RegisterCatalogSourceContext> {
+  const context = await loadV1Context(options);
+  return { kind: 'v1', rawEntries: context.rawEntries, baseUrl: context.baseUrl, sourceId: context.source.sourceId };
 }
 
 function normalizeTimeout(timeoutMs: number | undefined): number {

@@ -2,7 +2,8 @@ import * as tauriWindow from '@tauri-apps/api/window';
 import { isInstalledDetectResult, type DetectResultMap } from '../detectResult';
 import { formatUnknownError } from '../errors';
 import { logError, logInfo } from '../logging';
-import { getSettings } from '../settings';
+import { resolveCatalogSource } from '../catalogSource';
+import { getSettingsStrict } from '../settings';
 import { generateUuidV4, getClientVersionCached, nowUnixSeconds, runPackageStateQueueOp } from './runtime';
 import {
   loadPackageStateMeta,
@@ -33,9 +34,13 @@ async function getCurrentWindowLabel(): Promise<string> {
 async function shouldSkipPackageState(): Promise<boolean> {
   if (!PACKAGE_STATE_ENDPOINT) return true;
   try {
-    const settings = await getSettings();
+    const settings = await getSettingsStrict();
     if (settings.package_state_opt_out === true) return true;
-  } catch {}
+    if (resolveCatalogSource(settings).kind !== 'official') return true;
+  } catch {
+    // 設定を確認できない場合は非公式IDを外部へ送信しない。
+    return true;
+  }
   const label = await getCurrentWindowLabel();
   return label === 'init-setup';
 }

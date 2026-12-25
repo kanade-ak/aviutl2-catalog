@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { normalizeUiLocale, type SupportedUiLocale } from '@/i18n';
 import { i18n } from '@/i18n';
 import { DEFAULT_APP_THEME, normalizeTheme } from '@/utils/appSettings';
+import { ipc } from '@/utils/invokeIpc';
 import type { InstalledImportMap, SettingsFormState } from './types';
 
 const installedImportSchema = z.union([z.array(z.string()), z.record(z.string(), z.string())]);
@@ -22,6 +23,7 @@ export function applyTheme(theme: string): void {
   const isDark = value !== 'lightmode';
   root.classList.toggle('dark', isDark);
   localStorage.setItem('theme', value);
+  void ipc.setWindowBackgroundColor({ theme: value }).catch(() => undefined);
 }
 
 export function toSettingsForm(raw: unknown, fallbackLocale: SupportedUiLocale = 'ja'): SettingsFormState {
@@ -33,9 +35,25 @@ export function toSettingsForm(raw: unknown, fallbackLocale: SupportedUiLocale =
     aviutl2Root: String(source.aviutl2_root || ''),
     isPortableMode: Boolean(source.is_portable_mode),
     packageStateOptOut: Boolean(source.package_state_opt_out),
-    localModeEnabled: Boolean(source.local_mode_enabled),
-    localManifestPath: String(source.local_manifest_path || ''),
   };
+}
+
+export interface NormalizedInstalledImport {
+  map: InstalledImportMap;
+  sourceId: string;
+}
+
+export function normalizeInstalledImportEnvelope(data: unknown): NormalizedInstalledImport {
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const record = data as Record<string, unknown>;
+    if (record.packages && typeof record.packages === 'object' && !Array.isArray(record.packages)) {
+      return {
+        map: normalizeInstalledImport(record.packages),
+        sourceId: typeof record.sourceId === 'string' ? record.sourceId.trim() : '',
+      };
+    }
+  }
+  return { map: normalizeInstalledImport(data), sourceId: '' };
 }
 
 export function normalizeInstalledImport(data: unknown): InstalledImportMap {

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UI_LOCALE_OPTIONS } from '@/i18n';
+import PortableMismatchAlert from '@/components/PortableMismatchAlert';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { inputVariants } from '@/components/ui/Input';
@@ -15,6 +16,7 @@ const iconBlockStyle: CSSProperties = { display: 'block' };
 export default function AppSettingsSection({
   form,
   packageStateEnabled,
+  portableModeMismatch,
   onAviutl2RootChange,
   onLocaleChange,
   onPortableToggle,
@@ -79,17 +81,31 @@ export default function AppSettingsSection({
           </select>
         </div>
 
-        <SettingToggleRow
-          title={
-            <>
-              {t('app.portableMode.title')}{' '}
-              <span className={cn(text.mutedXs, 'font-normal')}>({t('app.portableMode.recommendedOff')})</span>
-            </>
-          }
-          description={t('app.portableMode.description')}
-          checked={form.isPortableMode}
-          onToggle={() => onPortableToggle(!form.isPortableMode)}
-        />
+        <div className="space-y-3">
+          <SettingToggleRow
+            title={
+              <>
+                {t('app.portableMode.title')}
+                {!portableModeMismatch ? (
+                  <>
+                    {' '}
+                    <span className={cn(text.mutedXs, 'font-normal')}>({t('app.portableMode.recommendedOff')})</span>
+                  </>
+                ) : null}
+              </>
+            }
+            description={t('app.portableMode.description')}
+            checked={form.isPortableMode}
+            onToggle={() => onPortableToggle(!form.isPortableMode)}
+          />
+          {portableModeMismatch ? (
+            <PortableMismatchAlert
+              message={t('app.portableMode.mismatchWarning')}
+              actionLabel={t('app.portableMode.switchToPortable')}
+              onSwitch={() => onPortableToggle(true)}
+            />
+          ) : null}
+        </div>
 
         <SettingToggleRow
           title={t('app.theme.title')}

@@ -21,7 +21,7 @@ export default function FeedbackSubmitBar({ submitting }: FeedbackSubmitBarProps
             {t('submit.sending')}
           </>
         ) : (
-          <>{t('common:actions.submit')}</>
+          <>{t('submit.openGitHub')}</>
         )}
       </Button>
     </div>

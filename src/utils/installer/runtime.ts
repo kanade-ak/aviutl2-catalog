@@ -6,20 +6,48 @@ export async function runInstallerExecutable(
   exeAbsPath: string,
   args: string[] = [],
   elevate: boolean = false,
+  options?: { overrideLangDir?: string; skipManifest?: boolean },
 ): Promise<void> {
-  await ipc.runInstallerExecutable({ exePath: exeAbsPath, args, elevate });
+  await ipc.runInstallerExecutable({
+    exePath: exeAbsPath,
+    args,
+    elevate,
+    ...(options?.overrideLangDir ? { overrideLangDir: options.overrideLangDir } : {}),
+    ...(options?.skipManifest ? { skipManifest: true } : {}),
+  });
 }
 
-export async function runAuoSetup(exeAbsPath: string): Promise<void> {
+export async function runAuoSetup(exeAbsPath: string, options?: { overrideAviutl2Root?: string }): Promise<void> {
   try {
-    await ipc.runAuoSetup({ exePath: exeAbsPath });
+    const exitCode = await ipc.runAuoSetup({
+      exePath: exeAbsPath,
+      ...(options?.overrideAviutl2Root ? { overrideAviutl2Root: options.overrideAviutl2Root } : {}),
+    });
+    if (typeof exitCode === 'number' && exitCode !== 0) {
+      throw new Error(`runAuoSetup exited with code ${exitCode}`);
+    }
   } catch (e: unknown) {
     await logError(`[runAuoSetup] failed exe=${exeAbsPath}: ${formatUnknownError(e)}`);
     throw e;
   }
 }
 
-export { ensureAbsolutePath, deletePath, extractZip, extractSevenZipSfx, copyPattern } from './fs-ops';
+export {
+  ensureAbsolutePath,
+  ensurePathWithinAllowedRoots,
+  getAllowedOperationRoots,
+  hasUnsafePathSegments,
+  deletePath,
+  extractZip,
+  extractSevenZipSfx,
+  copyPattern,
+} from './fs-ops';
 export { fetchGitHubURL } from './github';
-export { expandMacros, ensureTmpDir, expandRunArgs } from './macros';
+export {
+  expandMacros,
+  ensureTmpDir,
+  expandRunArgs,
+  createRegisterTestSandbox,
+  cleanupRegisterTestSandbox,
+} from './macros';
 export { ensureAviutlClosed } from './process';

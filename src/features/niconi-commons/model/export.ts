@@ -33,25 +33,36 @@ function buildPayload(packages: NiconiCommonsExportPackage[]): NiconiCommonsExpo
   };
 }
 
-export async function writeNiconiCommonsExportFile(packages: NiconiCommonsExportPackage[]): Promise<void> {
-  await ipc.writeNiconiCommonsIds({ payload: buildPayload(packages) });
+export async function writeNiconiCommonsExportFile(
+  packages: NiconiCommonsExportPackage[],
+  expectedProfileId?: string,
+): Promise<void> {
+  await ipc.writeNiconiCommonsIds({
+    payload: buildPayload(packages),
+    ...(expectedProfileId ? { expectedProfileId } : {}),
+  });
 }
 
 export async function exportNiconiCommonsIdsFromDetectedMap(
   items: CatalogBootstrapPackage[],
   detectedMap: DetectResultMap,
+  expectedProfileId?: string,
 ): Promise<void> {
   const packages = buildNiconiCommonsExportPackagesFromDetectedMap(
     items,
     detectedMap,
     loadDeselectedNiconiCommonsIds(),
   );
-  await writeNiconiCommonsExportFile(packages);
+  await writeNiconiCommonsExportFile(packages, expectedProfileId);
 }
 
 export async function exportNiconiCommonsIdsFromSelectedItems(
   items: EligibleItem[],
   selectedMap: SelectedMap,
+  expectedProfileId?: string,
 ): Promise<void> {
-  await writeNiconiCommonsExportFile(buildNiconiCommonsExportPackagesFromSelectedItems(items, selectedMap));
+  await writeNiconiCommonsExportFile(
+    buildNiconiCommonsExportPackagesFromSelectedItems(items, selectedMap),
+    expectedProfileId,
+  );
 }

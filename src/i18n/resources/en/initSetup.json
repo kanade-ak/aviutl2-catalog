@@ -25,6 +25,8 @@
     "portable": "Portable",
     "standardDescription": "Install plugins and scripts into ProgramData.",
     "portableDescription": "Install plugins and scripts into the data folder next to aviutl2.exe.",
+    "portableMismatchWarning": "A data folder was found inside this folder. AviUtl2 automatically runs in portable mode when data exists, so please select Portable.",
+    "switchToPortable": "Select Portable",
     "existing": {
       "title": "Choose Folder",
       "description": "Select the folder where AviUtl2 is already installed",

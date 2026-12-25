@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCatalog, useCatalogDispatch } from '@/utils/catalogStore';
+import {
+  acquireProfileOperationSession,
+  assertActiveProfileMatches,
+  getActiveProfileIdSync,
+  useAviutl2ProfilesStore,
+} from '@/utils/aviutl2Profiles';
+import { loadInstallCatalog } from '@/utils/catalogClient';
+import { confirmUpdateSources } from '@/utils/confirmUpdateSources';
+import { getCatalogSourceGeneration } from '@/utils/catalogSource';
 import { resolveInstallableCatalogItem } from '@/utils/catalogInstallItem';
-import { runInstallerForItem, runPackageRemoveAction } from '@/utils/installer';
+import { useCatalog, useCatalogDispatch } from '@/utils/catalogStore';
+import { isItemBlocked, useExtensionSettings } from '@/utils/extensionSettings';
+import { runPackageInstallAction, runPackageRemoveAction } from '@/utils/installer';
+import { sortPackageIdsByDependencies } from '@/utils/installer/dependencies';
+import { isItemHiddenByDownloadPolicy } from '@/utils/installer/policy';
 import { logError } from '@/utils/logging';
 import usePausedPackageUpdates from '@/utils/usePausedPackageUpdates';
 import { toErrorMessage, toProgressLabel, toProgressRatio } from '../../model/helpers';
@@ -87,8 +99,18 @@ function setRuntimeItemProgress(id: string, progress: ItemUpdateProgress | null)
 
 export default function useUpdatesPage() {
   const { t } = useTranslation(['updates', 'common', 'package']);
-  const { items } = useCatalog();
+  const { items, catalogSource } = useCatalog();
   const dispatch = useCatalogDispatch();
+  const { activeProfileId } = useAviutl2ProfilesStore();
+  const {
+    blockedPackageIdSet,
+    blockedAuthorKeySet,
+    allowAviutlRoomDownloads,
+    allowDirectUrlDownloads,
+    allowGoogleDriveDownloads,
+    allowBoothDownloads,
+    hideDownloadRestrictedPackages,
+  } = useExtensionSettings();
   const [bulkUpdating, setBulkUpdating] = useState(() => runtimeState.bulkUpdating);
   const [bulkProgress, setBulkProgress] = useState<BulkUpdateProgress | null>(() =>
     runtimeState.bulkProgress ? { ...runtimeState.bulkProgress } : null,
@@ -118,8 +140,35 @@ export default function useUpdatesPage() {
     patchRuntimeState({ error: nextError });
   }, []);
 
-  const updatableItems = useMemo(() => items.filter((item) => item.installed && !item.isLatest), [items]);
-  const bulkUpdatableItems = useMemo(
+  const downloadPolicyFilter = useMemo(
+    () => ({
+      allowAviutlRoomDownloads,
+      allowDirectUrlDownloads,
+      allowGoogleDriveDownloads,
+      allowBoothDownloads,
+      hideDownloadRestrictedPackages,
+    }),
+    [
+      allowAviutlRoomDownloads,
+      allowDirectUrlDownloads,
+      allowGoogleDriveDownloads,
+      allowBoothDownloads,
+      hideDownloadRestrictedPackages,
+    ],
+  );
+
+  const updatableItems = useMemo(
+    () =>
+      items.filter(
+        (item) =>
+          item.installed &&
+          !item.isLatest &&
+          !isItemBlocked(item, blockedPackageIdSet, blockedAuthorKeySet) &&
+          !isItemHiddenByDownloadPolicy(item, downloadPolicyFilter),
+      ),
+    [items, blockedPackageIdSet, blockedAuthorKeySet, downloadPolicyFilter],
+  );
+  const activeUpdatableItems = useMemo(
     () => (pausedPackageUpdatesLoaded ? updatableItems.filter((item) => !pausedPackageIdSet.has(item.id)) : []),
     [pausedPackageIdSet, pausedPackageUpdatesLoaded, updatableItems],
   );
@@ -130,20 +179,48 @@ export default function useUpdatesPage() {
 
   const handleBulkUpdate = useCallback(async () => {
     if (!pausedPackageUpdatesLoaded) return;
-    if (runtimeLocks.bulkUpdating || runtimeLocks.itemUpdatingIds.size > 0 || bulkUpdatableItems.length === 0) return;
+    if (runtimeLocks.bulkUpdating || runtimeLocks.itemUpdatingIds.size > 0 || activeUpdatableItems.length === 0) return;
     runtimeLocks.bulkUpdating = true;
     patchRuntimeState({
       bulkUpdating: true,
       error: '',
-      bulkProgress: { ratio: 0, status: t('common:status.preparing'), current: 0, total: bulkUpdatableItems.length },
+      bulkProgress: { ratio: 0, status: t('common:status.preparing'), current: 0, total: activeUpdatableItems.length },
     });
 
-    const targets = bulkUpdatableItems.slice();
-    const total = targets.length || 1;
     const failed: Array<{ item: UpdatesItem; msg: string }> = [];
+    // 一括更新全体を 1 つの環境操作セッションとして固定し途中の環境切替を防ぐ
+    let session: Awaited<ReturnType<typeof acquireProfileOperationSession>> | null = null;
 
     try {
+      session = await acquireProfileOperationSession(
+        activeProfileId || getActiveProfileIdSync(),
+        getCatalogSourceGeneration(),
+      );
+      if (
+        !(await confirmUpdateSources(
+          activeUpdatableItems.map((item) => item.id),
+          session.profileId,
+          catalogSource?.sourceId,
+        ))
+      )
+        return;
+      const targetById = new Map(activeUpdatableItems.map((item) => [item.id, item] as const));
+      let targets = activeUpdatableItems.slice();
+      try {
+        const installCatalog = await loadInstallCatalog();
+        const orderedIds = sortPackageIdsByDependencies(
+          targets.map((item) => item.id),
+          installCatalog.install.packages,
+          'install',
+        );
+        targets = orderedIds.map((id) => targetById.get(id)).filter((item): item is UpdatesItem => Boolean(item));
+      } catch {
+        // カタログキャッシュ未取得時は元の順序で続行する
+      }
+      const total = targets.length || 1;
+
       for (let i = 0; i < targets.length; i += 1) {
+        assertActiveProfileMatches(session.profileId, session.generation, session.catalogGeneration);
         const item = targets[i];
         patchRuntimeState({
           bulkProgress: {
@@ -160,17 +237,27 @@ export default function useUpdatesPage() {
           if (!resolvedItem) {
             throw new Error(t('common:errors.unknown'));
           }
-          await runInstallerForItem(resolvedItem, dispatch, (progress: InstallerProgressPayload | null | undefined) => {
-            patchRuntimeState({
-              bulkProgress: {
-                ratio: toProgressRatio(progress),
-                itemName: item.name,
-                status: toProgressLabel(progress),
-                current: i + 1,
-                total,
-              },
-            });
-          });
+          await runPackageInstallAction(
+            resolvedItem,
+            dispatch,
+            (progress: InstallerProgressPayload | null | undefined) => {
+              patchRuntimeState({
+                bulkProgress: {
+                  ratio: toProgressRatio(progress),
+                  itemName: item.name,
+                  status: toProgressLabel(progress),
+                  current: i + 1,
+                  total,
+                },
+              });
+            },
+            t('package:actions.missingInstaller'),
+            {
+              expectedProfileId: session.profileId,
+              expectedCatalogGeneration: session.catalogGeneration,
+              catalogItems: items,
+            },
+          );
           patchRuntimeState({
             bulkProgress: {
               ratio: 1,
@@ -204,35 +291,56 @@ export default function useUpdatesPage() {
           error: t('errors.bulkFailed', { count: failed.length, name: sample.item.name, detail: sample.msg }),
         });
       }
-    } finally {
-      runtimeLocks.bulkUpdating = false;
+    } catch (bulkError) {
       patchRuntimeState({
-        bulkUpdating: false,
-        bulkProgress: null,
+        error: toErrorMessage(bulkError) || t('common:errors.unknown'),
       });
+    } finally {
+      try {
+        if (session) await session.release();
+      } finally {
+        runtimeLocks.bulkUpdating = false;
+        patchRuntimeState({
+          bulkUpdating: false,
+          bulkProgress: null,
+        });
+      }
     }
-  }, [bulkUpdatableItems, dispatch, pausedPackageUpdatesLoaded, t]);
+  }, [activeProfileId, activeUpdatableItems, catalogSource, dispatch, items, pausedPackageUpdatesLoaded, t]);
 
   const handleUpdate = useCallback(
     async (item: UpdatesItem) => {
       if (!pausedPackageUpdatesLoaded) return;
       if (pausedPackageIdSet.has(item.id)) return;
-      if (runtimeLocks.bulkUpdating || runtimeLocks.itemUpdatingIds.has(item.id)) return;
+      if (runtimeLocks.bulkUpdating || runtimeLocks.itemUpdatingIds.size > 0) return;
       runtimeLocks.itemUpdatingIds.add(item.id);
       patchRuntimeState({ error: '' });
       setRuntimeItemProgress(item.id, { ratio: 0, label: t('common:status.preparing') });
+      const expectedProfileId = (activeProfileId || getActiveProfileIdSync()).trim();
+      const expectedCatalogGeneration = getCatalogSourceGeneration();
 
       try {
+        if (!(await confirmUpdateSources([item.id], expectedProfileId, catalogSource?.sourceId))) return;
         const resolvedItem = await resolveInstallableCatalogItem(item);
         if (!resolvedItem) {
           throw new Error(t('common:errors.unknown'));
         }
-        await runInstallerForItem(resolvedItem, dispatch, (progress: InstallerProgressPayload | null | undefined) => {
-          setRuntimeItemProgress(item.id, {
-            ratio: toProgressRatio(progress),
-            label: toProgressLabel(progress),
-          });
-        });
+        await runPackageInstallAction(
+          resolvedItem,
+          dispatch,
+          (progress: InstallerProgressPayload | null | undefined) => {
+            setRuntimeItemProgress(item.id, {
+              ratio: toProgressRatio(progress),
+              label: toProgressLabel(progress),
+            });
+          },
+          t('package:actions.missingInstaller'),
+          {
+            expectedProfileId: expectedProfileId || undefined,
+            expectedCatalogGeneration,
+            catalogItems: items,
+          },
+        );
       } catch (itemError) {
         patchRuntimeState({
           error: t('errors.updateFailed', { detail: toErrorMessage(itemError) }),
@@ -242,7 +350,7 @@ export default function useUpdatesPage() {
         setRuntimeItemProgress(item.id, null);
       }
     },
-    [dispatch, pausedPackageIdSet, pausedPackageUpdatesLoaded, t],
+    [activeProfileId, catalogSource, dispatch, items, pausedPackageIdSet, pausedPackageUpdatesLoaded, t],
   );
 
   const handleTogglePause = useCallback(
@@ -265,14 +373,22 @@ export default function useUpdatesPage() {
 
   const handleRemove = useCallback(
     async (item: UpdatesItem) => {
-      if (runtimeLocks.bulkUpdating || runtimeLocks.itemUpdatingIds.has(item.id)) return;
+      if (runtimeLocks.bulkUpdating || runtimeLocks.itemUpdatingIds.size > 0) return;
       runtimeLocks.itemUpdatingIds.add(item.id);
       patchRuntimeState({ error: '' });
       setRuntimeItemProgress(item.id, { ratio: 0, label: t('package:actions.removing') });
+      const expectedProfileId = (activeProfileId || getActiveProfileIdSync()).trim();
+      const expectedCatalogGeneration = getCatalogSourceGeneration();
 
       try {
-        const resolvedItem = (await resolveInstallableCatalogItem(item)) ?? item;
-        await runPackageRemoveAction(resolvedItem, dispatch);
+        const resolvedItem = await resolveInstallableCatalogItem(item);
+        if (!resolvedItem) {
+          throw new Error(t('package:actions.missingUninstaller', { defaultValue: t('common:errors.unknown') }));
+        }
+        await runPackageRemoveAction(resolvedItem, dispatch, {
+          expectedProfileId: expectedProfileId || undefined,
+          expectedCatalogGeneration,
+        });
       } catch (removeError) {
         patchRuntimeState({
           error: t('package:errors.actionFailed', {
@@ -285,7 +401,7 @@ export default function useUpdatesPage() {
         setRuntimeItemProgress(item.id, null);
       }
     },
-    [dispatch, t],
+    [activeProfileId, dispatch, t],
   );
 
   const bulkPercent = Math.round((bulkProgress?.ratio ?? 0) * 100);
@@ -295,10 +411,10 @@ export default function useUpdatesPage() {
   );
 
   return {
-    activeUpdatableItems: bulkUpdatableItems,
+    activeUpdatableItems,
     pausedUpdatableItems,
     pausedPackageUpdatesLoaded,
-    bulkUpdatableCount: bulkUpdatableItems.length,
+    bulkUpdatableCount: activeUpdatableItems.length,
     bulkUpdating,
     hasAnyItemUpdating,
     bulkProgress,

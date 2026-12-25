@@ -24,7 +24,10 @@
     "deleteDraftAria": "{{id}}의 임시 초안 삭제",
     "noDrafts": "대기 중인 패키지가 없습니다.",
     "searchPlaceholder": "패키지 검색...",
-    "unknownAuthor": "알 수 없는 작성자"
+    "unknownAuthor": "알 수 없는 작성자",
+    "targetOnlyBadge": "지정 제작자만",
+    "targetPackagesHeading": "지정한 제작자 / 등록자 ({{count}}개)",
+    "otherPackagesHeading": "기타 패키지 ({{count}}개)"
   },
   "submitBar": {
     "guide": "가이드",
@@ -36,6 +39,7 @@
   },
   "preview": {
     "title": "미리보기",
+    "openFullPreview": "실제 미리보기 열기",
     "switchToLight": "라이트 모드로 전환",
     "switchToDark": "다크 모드로 전환",
     "fallbackName": "패키지 이름",
@@ -92,6 +96,31 @@
     "installerDetectIncomplete": "감지된 버전이 없거나 알 수 없음으로 표시되어 테스트를 완료된 것으로 처리할 수 없습니다.",
     "installerTestFailed": "설치 테스트 실패.\n\n{{detail}}",
     "uninstallerMissingTarget": "제거 대상이 없어 테스트를 완료할 수 없습니다.",
-    "uninstallerTestFailed": "제거 테스트 실패.\n\n{{detail}}"
+    "uninstallerTestFailed": "제거 테스트 실패.\n\n{{detail}}",
+    "installerVersionMismatch": "감지된 버전({{detected}})이 최신 버전({{expected}})과 일치하지 않습니다.",
+    "uninstallerFilesRemaining": "제거 테스트 후에도 버전 정의 파일이 테스트 폴더에 남아 있습니다.",
+    "syncUninstallNoCopySteps": "복사 단계(copy)가 정의되어 있지 않아 제거 단계를 생성할 수 없습니다.",
+    "jsonExportFailed": "JSON 복사에 실패했습니다: {{detail}}",
+    "submitBlockedOfficialRepo": "안전 가드에 의해 공식 저장소({{repo}})로의 직접 PR 제출이 차단되었습니다.",
+    "submitTimeout": "제출 요청 시간이 초과되었습니다({{seconds}}초).",
+    "deriveUninstallDirCopyFromVersions": "디렉터리 복사({{from}} -> {{to}})의 삭제 대상을 최신 버전 파일 목록에서 보완했습니다. 추가로 배치되는 파일이 있으면 수동으로 추가해 주세요.",
+    "deriveUninstallDirCopyManual": "디렉터리 복사({{from}} -> {{to}})는 내용물이 대상 폴더 바로 아래로 복사되므로 삭제 경로를 자동 생성할 수 없습니다. ZIP 분석을 실행하거나 삭제 대상 파일을 직접 지정해 주세요.",
+    "packageFileEmpty": "분석할 파일을 찾을 수 없습니다.",
+    "packageFileUrlRequired": "분석할 다운로드 URL을 입력해 주세요.",
+    "packageFileUrlHttps": "https://로 시작하는 다운로드 URL을 입력해 주세요.",
+    "packageFileSelectAtLeastOne": "반영할 대상 파일을 1개 이상 선택해 주세요.",
+    "packageFileSourceLocal": "로컬 파일",
+    "packageFileSourceDirectUrl": "직접 URL",
+    "packageFilePickerTitle": "패키지 파일 선택 (ZIP / 플러그인·스크립트 단일 파일)",
+    "packageFilePickerFilter": "패키지 / 플러그인 / 스크립트",
+    "packageFilePickerAllFiles": "모든 파일",
+    "packageFileAppliedInstallSteps": "설치 단계 {{count}}개",
+    "packageFileAppliedUninstallSteps": "제거 단계 {{count}}개",
+    "packageFileAppliedVersionFiles": "버전 감지 파일 {{count}}개 (xxh128 계산 완료)",
+    "packageFileAppliedSummary": "반영 완료: {{parts}}",
+    "packageFileAppliedNone": "반영할 항목이 선택되지 않았습니다.",
+    "versionHashRecalcNotFound": "설치 대상에서 파일을 찾을 수 없습니다: {{paths}}",
+    "versionHashRecalcPartial": "{{count}}개 업데이트됨 (미발견: {{paths}})",
+    "versionHashRecalcFailed": "해시 일괄 재계산에 실패했습니다: {{detail}}"
   }
 }

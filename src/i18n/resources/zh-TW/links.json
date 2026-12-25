@@ -40,7 +40,7 @@
     },
     "support-feedback": {
       "title": "回饋",
-      "description": "提交錯誤回報、功能請求與詢問的表單"
+      "description": "提交錯誤回報的表單（將開啟 GitHub 的 Issue 建立頁面）"
     },
     "support-register": {
       "title": "套件登錄",

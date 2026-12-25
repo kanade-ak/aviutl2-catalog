@@ -15,6 +15,7 @@ import type { HomeQuickFiltersRowProps } from '../../types';
 
 export default function HomeQuickFiltersRow({
   installStatus,
+  hideFavoritesFilter = false,
   deprecationStatus,
   selectedTags,
   isFilterExpanded,
@@ -29,6 +30,9 @@ export default function HomeQuickFiltersRow({
   onToggleFilterExpanded,
 }: HomeQuickFiltersRowProps) {
   const { t } = useTranslation('home');
+  const installStatusOptions = hideFavoritesFilter
+    ? INSTALL_STATUS_OPTIONS.filter((option) => option !== 'favorites')
+    : INSTALL_STATUS_OPTIONS;
   const getInstallStatusLabel = (status: (typeof INSTALL_STATUS_OPTIONS)[number]) =>
     status === 'all' ? t('shared.all') : t(`installStatus.${status}`);
   const getDeprecationStatusLabel = (status: (typeof DEPRECATION_STATUS_OPTIONS)[number]) =>
@@ -79,7 +83,7 @@ export default function HomeQuickFiltersRow({
               onClick={onCloseInstallMenu}
             />
             <div className={dropdownPanelClass}>
-              {INSTALL_STATUS_OPTIONS.map((option) => (
+              {installStatusOptions.map((option) => (
                 <button
                   key={option}
                   onClick={() => onSelectInstallStatus(option)}

@@ -8,7 +8,13 @@ import { cn } from '@/lib/cn';
 import { resolvePackageTypeLabel } from '../../model/helpers';
 import type { PackageHeaderSectionProps } from '../types';
 
-export default function PackageHeaderSection({ item, listLink, listLabel, heroImage }: PackageHeaderSectionProps) {
+export default function PackageHeaderSection({
+  item,
+  listLink,
+  listLabel,
+  listLinkState,
+  heroImage,
+}: PackageHeaderSectionProps) {
   const { t } = useTranslation('package');
   const heroImageStyle = useMemo(() => ({ backgroundImage: `url(${heroImage})` }), [heroImage]);
   const packageTypeLabel = resolvePackageTypeLabel(item.packageType, t, t('header.uncategorized'), item.typeLabel);
@@ -16,7 +22,11 @@ export default function PackageHeaderSection({ item, listLink, listLabel, heroIm
   return (
     <>
       <nav className={cn(text.mutedSm, 'flex items-center')}>
-        <Link to={listLink} className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
+        <Link
+          to={listLink}
+          state={listLinkState}
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
           {listLabel}
         </Link>
         <ChevronRight size={16} className="mx-2" />

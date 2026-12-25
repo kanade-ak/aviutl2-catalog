@@ -15,7 +15,14 @@ export function useGlobalGuards(): void {
   useEffect(() => {
     const onContextMenu = (event: MouseEvent) => {
       const target = toElementTarget(event.target);
-      if (target?.closest('.allow-contextmenu')) return;
+      if (!target) return;
+      // 入力欄/選択可能なテキスト/ログ欄では右クリックメニュー (コピー/貼り付け) を許可する
+      if (
+        target.closest(
+          '.allow-contextmenu, input, textarea, select, [contenteditable="true"], [contenteditable=""], pre, code, .select-text',
+        )
+      )
+        return;
       event.preventDefault();
     };
     window.addEventListener('contextmenu', onContextMenu);
@@ -63,14 +70,17 @@ export function useGlobalGuards(): void {
     const onClick = (event: MouseEvent) => {
       const target = toElementTarget(event.target);
       if (!target) return;
-      const anchor = target.closest('.md a[href]');
+      // Markdown 内リンク (.md / .prose) と target="_blank" の外部リンクを既定ブラウザへ統一する
+      const anchor = target.closest('.md a[href], .prose a[href], a[target="_blank"][href]');
       if (!(anchor instanceof HTMLAnchorElement) || event.defaultPrevented) return;
       const rawHref = anchor.getAttribute('href') || '';
       if (!canOpenExternalLink(rawHref)) return;
       event.preventDefault();
-      void openExternalLink(rawHref);
+      event.stopPropagation();
+      void openExternalLink(rawHref).catch(() => undefined);
     };
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
+    // capture 段階で捕捉し tauri-plugin-shell の body click リスナーとの二重起動を防ぐ
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
   }, []);
 }

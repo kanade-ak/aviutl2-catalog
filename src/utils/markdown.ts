@@ -1,7 +1,7 @@
 import { createMarkdownExit } from 'markdown-exit';
 import { escapeHtml } from './escapeHtml';
-import { highlight } from './markdown-plugins/highlight';
-import { safeHtml } from './markdown-plugins/safeHtml';
+import { ensureHighlighterLoaded, hasHighlightableCodeBlock, highlight } from './markdown-plugins/highlight';
+import { sanitizeMarkdownHtml } from './markdown-plugins/safeHtml';
 import { resolveGithubLink } from './markdown-plugins/githubLink';
 import { alertBlock } from './markdown-plugins/alertBlock';
 import { detailsBlock } from './markdown-plugins/detailsBlock';
@@ -18,11 +18,15 @@ const md = createMarkdownExit({
   breaks: true,
   highlight,
 });
-md.use(safeHtml);
 md.use(resolveGithubLink);
 md.use(alertBlock);
 md.use(detailsBlock);
 md.use(fixImageUrl);
+
+export interface RenderMarkdownOptions {
+  baseUrl?: string;
+  githubRef?: string;
+}
 
 function normalizeBadgeParagraphs(html: string): string {
   return html.replace(/<p>([\s\S]*?)<\/p>/g, (paragraph, content) => {
@@ -39,21 +43,29 @@ function normalizeBadgeParagraphs(html: string): string {
   });
 }
 
-export function renderMarkdown(
-  markdown: string,
-  options: {
-    baseUrl?: string;
-  } = {},
-): string {
+export function renderMarkdown(markdown: string, options: RenderMarkdownOptions = {}): string {
   if (!markdown) return '';
   try {
     const rendered = md
       .render(markdown, {
         baseUrl: options.baseUrl,
+        githubRef: options.githubRef,
       })
       .trim();
-    return normalizeBadgeParagraphs(rendered);
+    return sanitizeMarkdownHtml(normalizeBadgeParagraphs(rendered));
   } catch {
     return escapeHtml(markdown).replaceAll('\n', '<br>');
   }
+}
+
+export async function renderMarkdownAsync(markdown: string, options: RenderMarkdownOptions = {}): Promise<string> {
+  if (!markdown) return '';
+  if (hasHighlightableCodeBlock(markdown)) {
+    try {
+      await ensureHighlighterLoaded();
+    } catch {
+      // ハイライターの読込に失敗しても通常のコードブロックとして安全に描画する
+    }
+  }
+  return renderMarkdown(markdown, options);
 }

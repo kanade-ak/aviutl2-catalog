@@ -1,6 +1,9 @@
 import type { CatalogBootstrapLoadResult } from './catalogClient';
+import type { CatalogLicense } from './catalog-schema/shared/licenseSchema';
 import { resolvePathOrUrl } from './catalog-schema/utils/pathUtils';
 import { resolveDisplayAssetUrl } from './displayAssetUrl';
+import type { InstallerSource } from './installer/types';
+import { resolveCatalogLicenseTypeLabel } from './licenseTemplates';
 
 export type CatalogBootstrapVersionFile = {
   path: string;
@@ -37,23 +40,46 @@ export type CatalogBootstrapPackage = {
   deprecation?: {
     message: string;
   };
+  installationSource?: InstallerSource;
+  packagePageUrl?: string;
+  originalAuthor?: string;
+  licenses?: string[];
   updatedAt?: number | null;
 };
 
-export type CatalogSearchIndexItem = {
-  id: string;
-  name: string;
-  author: string;
-  summary: string;
-  packageType: string;
-  tags: string[];
-  latestReleaseDate: string;
-};
+function extractLicenseSearchLabels(licenses: readonly CatalogLicense[] | undefined): string[] {
+  if (!Array.isArray(licenses) || licenses.length === 0) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (raw: string | undefined) => {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(trimmed);
+  };
+  for (const license of licenses) {
+    const customName = license.name?.trim();
+    const resolvedType = resolveCatalogLicenseTypeLabel(license.type);
+    if (customName) {
+      add(customName);
+    }
+    if (resolvedType) {
+      add(resolvedType);
+    } else if (!customName && license.type) {
+      add(license.type);
+    }
+  }
+  return out;
+}
 
 export function buildCatalogBootstrapPackages(result: CatalogBootstrapLoadResult): CatalogBootstrapPackage[] {
   return result.list.packages.map((listPackage) => {
     const versionEntry = result.versions.packages[listPackage.id];
     const metricEntry = result.metrics.packages[listPackage.id];
+    const installEntry = result.install?.packages[listPackage.id];
+    const detailEntry = result.detail?.packages[listPackage.id];
     const thumbnailUrl = listPackage.images?.thumbnail
       ? resolveDisplayAssetUrl(result.baseUrls.list, listPackage.images.thumbnail)
       : '';
@@ -96,18 +122,10 @@ export function buildCatalogBootstrapPackages(result: CatalogBootstrapLoadResult
       popularity: metricEntry?.popularity ?? 0,
       trend: metricEntry?.trend ?? 0,
       deprecation: listPackage.deprecation,
+      installationSource: installEntry?.installation.source,
+      packagePageUrl: detailEntry?.packagePageUrl || undefined,
+      originalAuthor: detailEntry?.originalAuthor || undefined,
+      licenses: extractLicenseSearchLabels(detailEntry?.licenses),
     };
   });
-}
-
-export function buildCatalogSearchIndexItems(items: CatalogBootstrapPackage[]): CatalogSearchIndexItem[] {
-  return items.map((item) => ({
-    id: item.id,
-    name: item.name,
-    author: item.author,
-    summary: item.summary,
-    packageType: item.packageType,
-    tags: item.tags,
-    latestReleaseDate: item.latestReleaseDate,
-  }));
 }

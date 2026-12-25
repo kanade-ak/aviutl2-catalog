@@ -1,36 +1,25 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import FeedbackSuccessDialog from './components/FeedbackSuccessDialog';
-import useFeedbackAttachments from './hooks/useFeedbackAttachments';
 import useFeedbackDiagnostics from './hooks/useFeedbackDiagnostics';
 import useFeedbackForms from './hooks/useFeedbackForms';
-import useFeedbackMode from './hooks/useFeedbackMode';
 import useFeedbackSubmit from './hooks/useFeedbackSubmit';
 import BugReportFormSection from './sections/BugReportFormSection';
 import FeedbackErrorSection from './sections/FeedbackErrorSection';
 import FeedbackHeaderSection from './sections/FeedbackHeaderSection';
-import FeedbackModeTabs from './sections/FeedbackModeTabs';
 import FeedbackSubmitBar from './sections/FeedbackSubmitBar';
-import InquiryFormSection from './sections/InquiryFormSection';
 import { page, surface } from '@/components/ui/_styles';
 import { cn } from '@/lib/cn';
 
 export default function FeedbackPage() {
   const { t } = useTranslation(['feedback', 'common']);
-  const submitEndpoint = (import.meta.env.VITE_SUBMIT_ENDPOINT || '').trim();
-  const { mode, onModeChange } = useFeedbackMode();
-  const { bug, inquiry, onBugChange, onInquiryChange } = useFeedbackForms();
-  const { attachments, onFilesChange, onRemoveAttachment } = useFeedbackAttachments();
-  const diagnostics = useFeedbackDiagnostics(mode);
+  const { bug, onBugChange } = useFeedbackForms();
+  const diagnostics = useFeedbackDiagnostics('bug');
   const submit = useFeedbackSubmit({
-    mode,
-    submitEndpoint,
     bug,
-    inquiry,
-    attachments,
     device: diagnostics.device,
     installedPackages: diagnostics.installedPackages,
-    appLog: diagnostics.appLog,
+    installedPackageGroups: diagnostics.installedPackageGroups,
     appVersion: diagnostics.appVersion,
   });
 
@@ -54,32 +43,17 @@ export default function FeedbackPage() {
       <FeedbackErrorSection message={submit.error} />
 
       <section className={surface.panelOverflow}>
-        <FeedbackModeTabs mode={mode} onModeChange={onModeChange} />
-        <div className="p-6 pt-2">
+        <div className="p-6">
           <form className="space-y-6" onSubmit={submit.onSubmit}>
-            {mode === 'bug' ? (
-              <BugReportFormSection
-                bug={bug}
-                loadingDiag={diagnostics.loading}
-                appVersion={diagnostics.appVersion}
-                pluginsCount={diagnostics.installedPackages.length}
-                device={diagnostics.device}
-                appLog={diagnostics.appLog}
-                attachments={attachments}
-                onBugChange={onBugChange}
-                onFilesChange={onFilesChange}
-                onRemoveAttachment={onRemoveAttachment}
-              />
-            ) : null}
-            {mode === 'inquiry' ? (
-              <InquiryFormSection
-                inquiry={inquiry}
-                attachments={attachments}
-                onInquiryChange={onInquiryChange}
-                onFilesChange={onFilesChange}
-                onRemoveAttachment={onRemoveAttachment}
-              />
-            ) : null}
+            <BugReportFormSection
+              bug={bug}
+              loadingDiag={diagnostics.loading}
+              appVersion={diagnostics.appVersion}
+              pluginsCount={diagnostics.installedPackages.length}
+              installedPackageGroups={diagnostics.installedPackageGroups}
+              device={diagnostics.device}
+              onBugChange={onBugChange}
+            />
             <FeedbackSubmitBar submitting={submit.submitting} />
           </form>
         </div>

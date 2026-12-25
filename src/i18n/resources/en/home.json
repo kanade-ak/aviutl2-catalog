@@ -2,8 +2,38 @@
   "shared": {
     "all": "All"
   },
-  "searchPlaceholder": "Search by package name, author, or keyword...",
+  "searchPlaceholder": "Search by name, author, keyword, URL, author:, etc...",
+  "clearSearch": "Clear search",
+  "searchSuggestions": {
+    "title": "Search operators",
+    "negatedHint": "Exclude (-)",
+    "operators": {
+      "author": "Author",
+      "tag": "Tag",
+      "type": "Type",
+      "license": "License",
+      "source": "Source",
+      "id": "Package ID"
+    },
+    "matchedCount": "Matching \"{{query}}\": {{matched}} / {{total}}",
+    "showingPopular": "Top {{shown}} / {{total}}",
+    "showingAll": "All {{total}}",
+    "showAll": "Show all ({{total}})",
+    "collapse": "Collapse",
+    "noMatches": "No suggestions matching \"{{query}}\"",
+    "syntaxHint": "Space: AND / -term: exclude / \"phrase\": exact phrase / OR: either / GitHub & Niconi Commons URLs"
+  },
+  "refreshCatalog": "Reload catalog",
+  "refreshingCatalog": "Reloading…",
+  "catalogCacheStatus": "Cache: {{source}} / Last fetched: {{date}}",
+  "unknownDate": "Unknown",
   "filters": {
+    "tagMode": "Tag matching",
+    "tagModeAny": "Match any",
+    "tagModeAll": "Match all",
+    "excludePrefix": "Exclude:",
+    "searchTags": "Search tags…",
+    "tagExcludeHint": "Shift-click a tag to exclude it.",
     "label": "Filters",
     "tagFilter": "Tag filter",
     "closeInstallMenu": "Close install status menu",
@@ -21,10 +51,18 @@
     "title": "No packages match the current filters",
     "clear": "Clear filters"
   },
+  "pendingPreview": {
+    "title": "Pending Submissions Preview",
+    "count": "{{count}} items",
+    "description": "Packages currently in Pending Submissions on the registration page. Click any card to preview its actual detail page.",
+    "openRegister": "Open Package Registration"
+  },
   "categories": {},
   "installStatus": {
     "installed": "Installed",
-    "not_installed": "Not installed"
+    "not_installed": "Not installed",
+    "updates": "Updates available",
+    "favorites": "Favorites"
   },
   "deprecationStatus": {
     "active": "Hide deprecated",
@@ -34,7 +72,10 @@
     "popularity_desc": "Popularity",
     "trend_desc": "Trending",
     "added_desc": "Recently added",
-    "updated_desc": "Recently updated"
+    "updated_desc": "Recently updated",
+    "name_asc": "Name A–Z",
+    "name_desc": "Name Z–A",
+    "author_asc": "Author"
   },
   "errors": {
     "dataDirUnavailable": "Could not determine the data folder. Check the AviUtl2 folder in Settings.",

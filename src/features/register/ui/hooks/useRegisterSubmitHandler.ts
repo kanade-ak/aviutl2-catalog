@@ -1,38 +1,25 @@
-/**
- * 送信 payload の構築と POST 実行を担当する hook
- */
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as z from 'zod';
-import {
-  SUBMIT_ACTIONS,
-  buildRegisterCatalogItem,
-  buildSourceSubmitPayload,
-  validatePackageForm,
-} from '../../model/form';
+import { SUBMIT_ACTIONS, buildRegisterCatalogItem, validatePackageForm } from '../../model/form';
+import { samePackageId } from '../../model/helpers';
+import { buildLegacySubmitPayload } from '../../model/legacyCatalog';
+import { resolveSubmitTarget, sendCatalogSubmission } from '../../model/submitTransport';
 import type { RegisterCatalogItem, RegisterPackageForm } from '../../model/types';
 import type { RegisterSuccessDialogState, SubmitPackagePayload } from '../types';
-import { SubmitEndpointResponse } from '@/lib/submitEndpoint';
 
 interface UseRegisterSubmitHandlerArgs {
   submitEndpoint: string;
+  legacyRawEntries: Record<string, unknown>[];
+  setLegacyRawEntries: React.Dispatch<React.SetStateAction<Record<string, unknown>[]>>;
   setCatalogItems: React.Dispatch<React.SetStateAction<RegisterCatalogItem[]>>;
   setSelectedPackageId: React.Dispatch<React.SetStateAction<string>>;
   setSuccessDialog: React.Dispatch<React.SetStateAction<RegisterSuccessDialogState>>;
 }
 
-const submitEndpointResponseSchema = z.object({
-  error: z.string().optional(),
-  message: z.string().optional(),
-  detail: z.string().optional(),
-  pr_url: z.string().optional(),
-  public_issue_url: z.string().optional(),
-  url: z.string().optional(),
-});
-
 export interface SubmitSinglePackageInput {
   packageForm: RegisterPackageForm;
   catalogItems: RegisterCatalogItem[];
+  legacyRawEntries?: Record<string, unknown>[];
   tags: string[];
   packageSender: string;
   syncCatalogState?: boolean;
@@ -41,126 +28,99 @@ export interface SubmitSinglePackageInput {
 
 export interface SubmitSinglePackageResult {
   nextCatalog: RegisterCatalogItem[];
+  nextLegacyRawEntries: Record<string, unknown>[];
   packageName: string;
   url: string;
 }
 
 export default function useRegisterSubmitHandler({
   submitEndpoint,
+  legacyRawEntries,
+  setLegacyRawEntries,
   setCatalogItems,
   setSelectedPackageId,
   setSuccessDialog,
 }: UseRegisterSubmitHandlerArgs) {
-  const { t, i18n } = useTranslation(['register', 'common']);
+  const { t } = useTranslation(['register', 'common']);
   const submitPackage = useCallback(
     async ({
       packageForm: targetForm,
       catalogItems: targetCatalogItems,
+      legacyRawEntries: targetLegacyEntries,
       tags,
       packageSender: targetPackageSender,
       syncCatalogState = true,
       openSuccessDialog = true,
     }: SubmitSinglePackageInput): Promise<SubmitSinglePackageResult> => {
-      if (!submitEndpoint) {
-        throw new Error(t('common:errors.submitEndpointRequired'));
-      }
-      if (!/^https:\/\//i.test(submitEndpoint)) {
-        throw new Error(t('common:errors.submitEndpointHttps'));
-      }
+      resolveSubmitTarget(submitEndpoint);
       const validation = validatePackageForm(targetForm);
-      if (validation) {
-        throw new Error(validation);
-      }
+      if (validation) throw new Error(validation);
+
       const entryId = targetForm.id.trim();
-      const existingIndex = targetCatalogItems.findIndex((item) => item.id === entryId);
+      const existingIndex = targetCatalogItems.findIndex((item) => samePackageId(item.id, entryId));
       const inherited: Partial<Pick<RegisterCatalogItem, 'popularity' | 'trend'>> = {};
       if (existingIndex >= 0) {
-        // popularity/trend はクライアントで再計算しないため、既存値を保持する。
         const existingItem = targetCatalogItems[existingIndex];
         if (existingItem) {
+          if (existingItem.id !== entryId) {
+            throw new Error(t('validation.idCaseConflict', { existingId: existingItem.id, id: entryId }));
+          }
           inherited.popularity = existingItem.popularity;
           inherited.trend = existingItem.trend;
         }
       }
       const entry = buildRegisterCatalogItem(targetForm, tags, inherited);
-      const mergedCatalog =
+      const nextCatalog =
         existingIndex >= 0
-          ? targetCatalogItems.map((item, idx) => (idx === existingIndex ? entry : item))
+          ? targetCatalogItems.map((item, index) => (index === existingIndex ? entry : item))
           : [...targetCatalogItems, entry];
-      const nextCatalog: RegisterCatalogItem[] = mergedCatalog;
-      const sourceSubmitPayload = buildSourceSubmitPayload(targetForm, tags, { locale: i18n.language });
-
-      const formData = new FormData();
-      for (const sourceFile of sourceSubmitPayload.sourceFiles) {
-        formData.append('files[]', sourceFile.file, sourceFile.path);
-      }
-
       const actionLabel = existingIndex >= 0 ? t('page.submitActionUpdate') : t('page.submitActionCreate');
       const packageName = String(entry.name || entry.id || '');
       const packageId = String(entry.id || '');
       const senderName = targetPackageSender.trim();
+      const legacyPayload = buildLegacySubmitPayload({
+        form: targetForm,
+        tags,
+        existingRawEntries: targetLegacyEntries ?? legacyRawEntries,
+        inherited,
+      });
       const payload: SubmitPackagePayload = {
         action: SUBMIT_ACTIONS.package,
         title: `${actionLabel}：${String(entry.name || '')}`,
-        packageId: packageId,
+        packageId,
         packageName: String(entry.name || ''),
         packageAuthor: String(entry.author || ''),
         labels: ['package', 'from-client'],
-        sourcePaths: sourceSubmitPayload.sourcePaths,
+        ...(senderName ? { sender: senderName } : {}),
       };
-      if (senderName) {
-        payload.sender = senderName;
-      }
+      const submitResult = await sendCatalogSubmission({
+        endpoint: submitEndpoint,
+        payload,
+        files: legacyPayload.uploadFiles,
+      });
+
       if (syncCatalogState) {
         setCatalogItems(nextCatalog);
+        setLegacyRawEntries(legacyPayload.nextRawEntries);
         setSelectedPackageId(packageId);
       }
-
-      formData.append('payload', JSON.stringify(payload));
-      const res = await fetch(submitEndpoint, { method: 'POST', body: formData });
-      const contentType = res.headers.get('content-type') || '';
-      let responseJson: SubmitEndpointResponse | null = null;
-      let responseText = '';
-      if (contentType.includes('application/json')) {
-        const parsed = await res.json().catch(() => null);
-        const validated = submitEndpointResponseSchema.safeParse(parsed);
-        responseJson = validated.success ? validated.data : null;
-      } else if (res.status !== 204) {
-        responseText = await res.text().catch(() => '');
-      }
-      if (!res.ok) {
-        const responseError = typeof responseJson?.error === 'string' ? responseJson.error : '';
-        const responseMessage = typeof responseJson?.message === 'string' ? responseJson.message : '';
-        const responseDetail = typeof responseJson?.detail === 'string' ? responseJson.detail : '';
-        const message = responseError || responseMessage || responseDetail || responseText || `HTTP ${res.status}`;
-        throw new Error(message);
-      }
-
-      const successUrl =
-        (typeof responseJson?.pr_url === 'string' && responseJson.pr_url) ||
-        (typeof responseJson?.public_issue_url === 'string' && responseJson.public_issue_url) ||
-        (typeof responseJson?.url === 'string' && responseJson.url) ||
-        '';
-      const defaultMessage = t('common:submit.successDefault');
-      const friendlyMessage =
-        (typeof responseJson?.message === 'string' ? responseJson.message : '') || responseText || defaultMessage;
-
       if (openSuccessDialog) {
         setSuccessDialog({
           open: true,
-          message: friendlyMessage,
-          url: successUrl,
+          message: submitResult.message,
+          url: submitResult.url,
           packageAction: actionLabel,
           packageName,
         });
       }
       return {
         nextCatalog,
+        nextLegacyRawEntries: legacyPayload.nextRawEntries,
         packageName,
-        url: successUrl,
+        url: submitResult.url,
       };
     },
-    [i18n.language, setCatalogItems, setSelectedPackageId, setSuccessDialog, submitEndpoint, t],
+    [legacyRawEntries, setCatalogItems, setLegacyRawEntries, setSelectedPackageId, setSuccessDialog, submitEndpoint, t],
   );
 
   return { submitPackage };

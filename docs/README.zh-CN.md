@@ -10,15 +10,14 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-Only-0078D6">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Neosku/aviutl2-catalog">
+  <a href="https://github.com/kanade-ak/aviutl2-catalog/releases/latest">
+    <img src="https://img.shields.io/github/v/release/kanade-ak/aviutl2-catalog">
   </a>
-  <img src="https://img.shields.io/winget/v/Neosku.AviUtl2-Catalog">
-  <a href="https://github.com/Neosku/aviutl2-catalog/releases/latest">
-    <img src="https://img.shields.io/github/downloads/Neosku/aviutl2-catalog/total">
+  <a href="https://github.com/kanade-ak/aviutl2-catalog/releases/latest">
+    <img src="https://img.shields.io/github/downloads/kanade-ak/aviutl2-catalog/total">
   </a>
-  <img src="https://img.shields.io/github/license/Neosku/aviutl2-catalog">
-  <img src="https://img.shields.io/github/last-commit/Neosku/aviutl2-catalog">
+  <img src="https://img.shields.io/github/license/kanade-ak/aviutl2-catalog">
+  <img src="https://img.shields.io/github/last-commit/kanade-ak/aviutl2-catalog">
 </p>
 
 <p align="center">
@@ -125,16 +124,8 @@
 
 ### 手动安装（推荐）
 
-1. 从 https://github.com/Neosku/aviutl2-catalog/releases/latest 下载最新版本
+1. 从 https://github.com/kanade-ak/aviutl2-catalog/releases/latest 下载最新版本
 2. 运行下载好的安装程序（`.exe`）
-
-### Winget
-
-Winget 的收录或同步可能会有延迟。如果没有显示最新版本，请使用手动安装。
-
-```powershell
-winget install --id Neosku.AviUtl2-Catalog -e
-```
 
 ## 更新
 

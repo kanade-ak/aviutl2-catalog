@@ -6,16 +6,21 @@
     "niconiCommons": "Niconi Commons",
     "register": "套件登錄",
     "feedback": "回饋",
-    "settings": "設定"
+    "settings": "設定",
+    "extensions": "擴充功能",
+    "history": "歷史",
+    "customLaunch": "自訂啟動"
   },
   "sections": {
     "mainMenu": "主選單",
-    "shortcuts": "捷徑"
+    "shortcuts": "捷徑",
+    "customShortcuts": "自訂捷徑"
   },
   "items": {
     "launchAviutl2": "啟動 AviUtl2",
     "openDataDir": "開啟資料夾",
     "openSidebar": "開啟側邊欄",
-    "closeSidebar": "關閉側邊欄"
+    "closeSidebar": "關閉側邊欄",
+    "toggleSidebar": "開關側邊欄"
   }
 }

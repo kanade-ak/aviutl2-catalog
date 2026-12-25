@@ -1,6 +1,22 @@
 import { SubmitEndpointResponse } from '@/lib/submitEndpoint';
 import type { DeviceInfo } from '@/utils/diagnostics/types';
+import type { PackageTypeFilterKey } from '@/utils/query';
 export type { DeviceCpuInfo, DeviceGpuInfo, DeviceInfo, DeviceOsInfo } from '@/utils/diagnostics/types';
+
+export type FeedbackPackageTypeKey = Exclude<PackageTypeFilterKey, 'all'>;
+
+export interface FeedbackInstalledPackageItem {
+  id: string;
+  name: string;
+  version: string;
+  typeKey: FeedbackPackageTypeKey;
+  entry: string;
+}
+
+export interface FeedbackInstalledPackageGroup {
+  typeKey: FeedbackPackageTypeKey;
+  items: FeedbackInstalledPackageItem[];
+}
 
 export type FeedbackMode = 'bug' | 'inquiry';
 export type SubmitAction = 'issues' | 'feedback';
@@ -29,6 +45,7 @@ export interface FeedbackSuccessDialogState {
 export interface FeedbackDiagnosticsSnapshot {
   device: DeviceInfo | null;
   installedPackages: string[];
+  installedPackageGroups: FeedbackInstalledPackageGroup[];
   appLog: string;
   appVersion: string;
 }

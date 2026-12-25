@@ -1,4 +1,15 @@
 export { default as AppInfoSection } from './AppInfoSection';
 export { default as AppSettingsSection } from './AppSettingsSection';
+export { default as CatalogSourceSection } from './CatalogSourceSection';
+export { default as CatalogOrphansSection } from './CatalogOrphansSection';
+export { default as BackupSettingsSection } from './BackupSettingsSection';
+export { default as BuiltinShortcutKeysSettings } from './BuiltinShortcutKeysSettings';
+export { default as CustomShortcutsSettings } from './CustomShortcutsSettings';
 export { default as DataManagementSection } from './DataManagementSection';
-export { default as MaintainerSettingsSection } from './MaintainerSettingsSection';
+export { default as DownloadRestrictionSettingsSection } from './DownloadRestrictionSettingsSection';
+export { default as EnvironmentsSection } from './EnvironmentsSection';
+export { default as HiddenItemsSettingsSection } from './HiddenItemsSettingsSection';
+export { default as PackageListSettingsSection } from './PackageListSettingsSection';
+export { default as RegisterSettingsSection } from './RegisterSettingsSection';
+export { default as SidebarOrderSettings } from './SidebarOrderSettings';
+export { default as SidebarSettingsSection } from './SidebarSettingsSection';

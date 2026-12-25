@@ -40,7 +40,7 @@
     },
     "support-feedback": {
       "title": "Feedback",
-      "description": "Form for bug reports, feature requests, and inquiries"
+      "description": "Form to send bug reports (opens the GitHub issue creation page)"
     },
     "support-register": {
       "title": "Package registration",

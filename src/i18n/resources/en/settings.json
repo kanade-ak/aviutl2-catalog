@@ -5,9 +5,12 @@
   },
   "sections": {
     "app": "App Settings",
+    "catalogSource": "Catalog Data",
     "developer": "Maintainer",
     "dataManagement": "Data Management",
-    "appInfo": "App Info"
+    "appInfo": "App Info",
+    "environments": "AviUtl2 environments",
+    "sidebar": "Sidebar visibility"
   },
   "app": {
     "aviutl2Root": {
@@ -23,7 +26,9 @@
     "portableMode": {
       "title": "Portable Mode",
       "recommendedOff": "Recommended: OFF",
-      "description": "Stores installed plugins and scripts in the data folder next to aviutl2.exe."
+      "description": "Stores installed plugins and scripts in the data folder next to aviutl2.exe.",
+      "mismatchWarning": "A data folder was detected inside the AviUtl2 folder, so AviUtl2 runs in portable mode. Keeping standard mode will cause plugin detection and installation paths to mismatch.",
+      "switchToPortable": "Enable Portable Mode"
     },
     "theme": {
       "title": "Dark Mode"
@@ -43,7 +48,52 @@
       "dialogTitle": "Select Local File"
     }
   },
+  "catalogSource": {
+    "current": "Current source",
+    "cache": "Using cache (last fetched: {{date}})",
+    "unknownDate": "unknown",
+    "kind": {
+      "label": "Catalog type",
+      "official": "Official GitHub repository",
+      "github": "Custom GitHub repository",
+      "local": "Local index.json"
+    },
+    "repository": { "label": "Repository (owner/repository)" },
+    "ref": { "label": "Branch or tag" },
+    "official": { "description": "Uses the official V1 index.json and setup.json." },
+    "local": {
+      "label": "Local index.json",
+      "description": "A valid setup.json in the same folder is also required. UpdateChecker cannot check updates for a local source.",
+      "dialogTitle": "Select local index.json"
+    },
+    "trust": {
+      "title": "Trust this custom catalog?",
+      "message": "Apply {{source}}? Package download URLs and install/uninstall commands will follow this catalog. Distribution restrictions remain enabled.",
+      "description": "Only specify a V1 catalog you trust. You will be asked to confirm before applying it."
+    },
+    "busy": "The catalog source cannot be changed while package operations are in progress.",
+    "actions": {
+      "working": "Checking…",
+      "test": "Test connection",
+      "apply": "Validate and apply",
+      "applyValidated": "Apply validated content",
+      "useOfficial": "Restore official"
+    },
+    "status": {
+      "validated": "Validated {{count}} packages and setup.json.",
+      "applied": "Switched to a catalog containing {{count}} packages."
+    },
+    "errors": {
+      "loadFailed": "Could not load the catalog source settings.",
+      "validationFailed": "Catalog validation failed.",
+      "applyFailed": "Could not apply the catalog source.",
+      "rollbackFailed": "Could not restore the previous settings. The saved new source is now shown. Reload the catalog.",
+      "revalidate": "The AviUtl2 environment changed. Test the connection again.",
+      "setupMissing": "setup.json references packages that are not in the catalog: {{ids}}"
+    }
+  },
   "dataManagement": {
+    "legacySource": "Legacy format / no source metadata",
     "packages": "Export / Import Package List",
     "export": "Export",
     "import": "Import",
@@ -65,6 +115,7 @@
     },
     "messages": {
       "exportSaved": "The export was saved.",
+      "importPlan": "Install: {{install}}, remove: {{remove}}, unknown: {{unknown}}, version requests unavailable from the current source: {{versionMismatches}}.\nInput source: {{source}}\nCurrent source: {{currentSource}}\nContinue?",
       "importConfirm": "Packages will be installed or removed to match the import file.\nDo you want to continue?"
     },
     "summary": {
@@ -79,14 +130,28 @@
     "errors": {
       "exportFailed": "Failed to export. Check permissions and the destination.",
       "importFailed": "Failed to import.",
+      "versionUnavailable": "Version {{version}} is not the latest version in the current catalog and cannot be installed safely.",
       "invalidImportFormat": "The import file format is invalid.",
       "invalidJson": "Could not parse the import file JSON.",
       "emptyImport": "The import file is empty.",
       "catalogMissing": "Catalog data is not loaded."
     }
   },
+  "orphans": {
+    "title": "Installed items absent from the catalog",
+    "description": "These installed records are absent from the current catalog. Removing a record does not delete files.",
+    "version": "Recorded version",
+    "source": "Installed source",
+    "unknownVersion": "Unknown",
+    "removeRecord": "Remove record",
+    "confirm": "Remove the installed record for {{id}}? Files will not be deleted."
+  },
   "appInfo": {
     "version": "Version",
+    "checkUpdates": "Check for updates",
+    "checking": "Checking…",
+    "upToDate": "You're up to date",
+    "checkFailed": "Could not check for updates",
     "license": "License",
     "licenseBody": "This software is provided under the MIT License. See LICENSE.txt for the full text."
   },
@@ -102,5 +167,393 @@
     "catalogReloadFailed": "Failed to reload the catalog.",
     "languageApplyFailed": "The settings were saved, but the display language could not be applied immediately.",
     "saveFailed": "Failed to save settings. Check the app permissions and path."
+  },
+  "extension": {
+    "packageList": {
+      "title": "Package List",
+      "description": "Customize the package list card layout and quick actions.",
+      "useClassicCard": {
+        "title": "Use classic upstream card layout",
+        "description": "When enabled, disables favorites, card menu (⋮), and author click filtering, and restores the upstream card layout with the category badge on the thumbnail."
+      },
+      "showSearchOperatorSuggestions": {
+        "title": "Show search operator suggestions",
+        "description": "Show the popup for search operators (such as author: and tag:) and value suggestions when the search bar is focused. Even when turned off, you can still type search operators manually."
+      }
+    },
+    "register": {
+      "title": "Package Registration",
+      "description": "Configure UI and pre-submission preview options for the package registration page.",
+      "showPendingPreviewInHome": {
+        "title": "Show pending submissions preview in Package List",
+        "description": "Display packages from Pending Submissions as real cards at the top of the Package List. Click any card to preview the actual package detail page."
+      },
+      "tagSuggestionsPosition": {
+        "title": "Tag suggestions position",
+        "description": "Choose whether existing tag suggestions appear above or below the input field. Choose \"Above\" if your IME candidate window overlaps the list.",
+        "top": "Above",
+        "bottom": "Below"
+      },
+      "targetAuthors": {
+        "title": "Specify authors / registrants",
+        "description": "Search and select author or registrant names to prioritize or filter in the Package Registration sidebar list (multiple entries allowed; press Enter to add a custom name).",
+        "searchPlaceholder": "Search author / registrant name (Enter to add)...",
+        "candidatesLabel": "Author / registrant suggestions",
+        "matchedCount": "Matches for \"{{query}}\": {{matched}} / {{total}}",
+        "showingPopular": "Top {{shown}} of {{total}} authors",
+        "showingAll": "All {{total}} authors (by package count)",
+        "showAll": "Show all ({{total}})",
+        "collapse": "Collapse",
+        "clearSearch": "Clear filter",
+        "clearAll": "Clear selection",
+        "removeAria": "Remove {{author}}",
+        "noMatches": "No author or registrant matches \"{{query}}\" (press Enter to add as-is)"
+      },
+      "showOtherPackages": {
+        "title": "Show other packages in the list",
+        "description": "When authors / registrants are specified, also show packages from other authors below them. Turn off to show only packages from the specified authors / registrants."
+      }
+    },
+    "download": {
+      "title": "Download restrictions",
+      "description": "Choose which download sources are allowed. GitHub is always allowed.",
+      "allowAviutlRoom": {
+        "title": "AviUtl2 no Oheya (official site)",
+        "description": "Allow downloads from the AviUtl2 official site (spring-fragrance.mints.ne.jp)."
+      },
+      "allowDirectUrl": {
+        "title": "Other direct URLs",
+        "description": "Allow downloads from direct URLs other than the AviUtl2 official site, GitHub, Google Drive, and BOOTH."
+      },
+      "allowGoogleDrive": {
+        "title": "Google Drive",
+        "description": "Allow downloads via Google Drive."
+      },
+      "allowBooth": {
+        "title": "BOOTH",
+        "description": "Allow downloads via BOOTH."
+      },
+      "hideRestrictedPackages": {
+        "title": "Hide download-restricted packages",
+        "description": "Hide packages from disabled download sources in the Package List and Update Center."
+      },
+      "confirmDeepLinkInstall": {
+        "title": "Confirm before auto-installing from deep links",
+        "description": "Show a confirmation dialog before installing a package requested by an external link (?install=true)."
+      },
+      "maxDownloadSize": {
+        "title": "Download file size limit",
+        "description": "Limit each downloaded file in MB. (Range: {{min}}–{{max}} MB, default: {{defaultMb}} MB)",
+        "save": "Save",
+        "invalidRange": "Enter an integer from {{min}} to {{max}} MB."
+      },
+      "maxExtractSize": {
+        "title": "Maximum archive extraction size (ZIP / 7z)",
+        "description": "Set the total uncompressed size limit in MB when extracting ZIP or 7z SFX archives. Increase this if large packages fail to extract. (Range: {{min}}-{{max}} MB, default: {{defaultMb}} MB)",
+        "save": "Save",
+        "reset": "Reset to default",
+        "currentHint": "Current limit: {{mb}} MB (approx. {{gb}})",
+        "invalidRange": "Enter an integer between {{min}} and {{max}} MB."
+      }
+    },
+    "block": {
+      "title": "Hidden",
+      "description": "Hide packages from blocked authors and individually hidden packages from the list and Update Center.",
+      "blockedAuthors": "Blocked authors",
+      "blockedPackages": "Hidden packages",
+      "noBlockedAuthors": "No blocked authors",
+      "noBlockedPackages": "No hidden packages",
+      "unblock": "Unblock"
+    },
+    "history": {
+      "title": "Install history",
+      "description": "History of installs, updates, rollbacks and removals. Entries are kept for 10 days and removed automatically from the oldest dates first. You can revert to the previous version when a backup exists.",
+      "empty": "No install history",
+      "clear": "Clear history",
+      "clearWithBackupsConfirm": "This will clear the install history and delete {{count}} associated overwrite backup(s). Continue?",
+      "rollback": "Revert to {{version}}",
+      "rollbackBusy": "Reverting…",
+      "action": {
+        "install": "Install",
+        "update": "Update",
+        "rollback": "Rollback",
+        "uninstall": "Remove",
+        "launch": "Launch"
+      },
+      "status": {
+        "failed": "Failed"
+      },
+      "errors": {
+        "packageMissing": "Cannot revert because the package was not found in the catalog.",
+        "installerMissing": "Cannot revert because installer information was not found.",
+        "rollbackFailed": "Rollback failed: {{detail}}"
+      },
+      "tabs": {
+        "install": "Installed",
+        "update": "Updated",
+        "other": "Removed / Rollback"
+      },
+      "session": {
+        "launch": "Launched {{name}}",
+        "launchUnnamed": "Launched AviUtl2"
+      },
+      "backup": {
+        "description": "Manage items installed and updated while backup mode is enabled.",
+        "uninstall": "Uninstall",
+        "uninstallBusy": "Uninstalling...",
+        "restore": "Restore",
+        "restoreBusy": "Restoring...",
+        "errors": {
+          "uninstallFailed": "Failed to uninstall: {{detail}}",
+          "restoreFailed": "Failed to restore: {{detail}}",
+          "packageMissing": "The package was not found in the catalog, so it cannot be changed."
+        }
+      },
+      "environmentLabel": "History for {{name}}"
+    },
+    "customShortcuts": {
+      "title": "Custom shortcuts",
+      "description": "Add your own shortcuts shown under \"Custom shortcuts\" in the sidebar.",
+      "empty": "No custom shortcuts have been added",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Open official website",
+      "keyLabel": "Shortcut key",
+      "keyPlaceholder": "Click to enter",
+      "keyRecording": "Press a key combination…",
+      "keyClear": "Clear",
+      "keyHint": "Enter a combination containing Ctrl, Alt, or Shift",
+      "actionLabel": "Action",
+      "actionType": {
+        "url": "Open URL in browser",
+        "launch": "Launch application",
+        "openPath": "Open file or folder",
+        "customLaunch": "Run Custom Launch"
+      },
+      "actionValue": {
+        "url": {
+          "label": "URL",
+          "placeholder": "https://example.com"
+        },
+        "launch": {
+          "label": "Executable",
+          "placeholder": "C:\\Program Files\\App\\app.exe"
+        },
+        "openPath": {
+          "label": "Path",
+          "placeholder": "C:\\Users\\...\\file.txt"
+        },
+        "customLaunch": {
+          "label": "Workspace",
+          "placeholder": "Select a workspace"
+        }
+      },
+      "actionArgsLabel": "Arguments (optional)",
+      "actionArgsPlaceholder": "e.g. --fullscreen \"C:\\path\\to\\file\"",
+      "workingDirLabel": "Working directory (optional)",
+      "workingDirPlaceholder": "Uses the Windows default working directory when empty",
+      "browse": "Browse",
+      "iconLabel": "Icon",
+      "iconPresetLabel": "Choose from presets",
+      "iconPngSelect": "Select PNG image",
+      "iconPngChange": "Change PNG image",
+      "iconPngPath": "PNG: {{path}}",
+      "add": "Add",
+      "delete": "Delete",
+      "errors": {
+        "nameRequired": "Please enter a name",
+        "actionValueRequired": "Please enter a URL or path",
+        "modifierRequired": "Include at least one of Ctrl, Alt, or Shift",
+        "pngOnly": "Please select a PNG image",
+        "invalid": "Failed to add the shortcut",
+        "duplicateKey": "{{key}} is already assigned to \"{{name}}\"",
+        "workspaceRequired": "Please select a workspace"
+      },
+      "other": "More",
+      "iconPicker": {
+        "title": "Select Icon",
+        "searchPlaceholder": "Search icon names…",
+        "count": "{{shown}} / {{total}} icons",
+        "empty": "No matching icons"
+      },
+      "editTitle": "Edit shortcut",
+      "update": "Update",
+      "cancel": "Cancel",
+      "browseFile": "File",
+      "browseFolder": "Folder",
+      "workspaceEmpty": "Create a workspace on the Custom Launch page first"
+    },
+    "builtinShortcuts": {
+      "title": "Built-in shortcut keys",
+      "description": "Change keyboard shortcuts for existing items such as the main menu and shortcuts.",
+      "reset": "Reset to default",
+      "remove": "Remove",
+      "disabled": "Not set"
+    },
+    "sidebarOrder": {
+      "title": "Sidebar order",
+      "description": "Drag and drop to reorder items in the main menu, shortcuts, and custom shortcuts.",
+      "reset": "Reset to default order",
+      "empty": "No visible items"
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Save files before updates so they can be restored later.",
+      "mode": {
+        "title": "Backup mode",
+        "description": "When enabled, files overwritten by updates are moved to the backup folder before updating and can be restored from the History page. Installed and updated items are also managed on the History page."
+      },
+      "dir": {
+        "title": "Backup folder",
+        "description": "If empty, the .backup folder inside the AviUtl2 data folder is used.",
+        "placeholder": "e.g. C:\\AviUtl2\\data\\.backup",
+        "dialogTitle": "Select backup folder",
+        "save": "Save",
+        "reset": "Reset to default",
+        "defaultPath": "Default folder:"
+      }
+    }
+  },
+  "environments": {
+    "description": "Register and switch between multiple AviUtl2 environments (install locations). Switching changes where plugins/scripts are installed and which installation state is detected.",
+    "active": "Active",
+    "portableBadge": "Portable",
+    "use": "Use",
+    "edit": "Edit",
+    "delete": "Remove",
+    "cancel": "Cancel",
+    "save": "Update",
+    "add": "Add",
+    "addTitle": "Add environment",
+    "editTitle": "Edit environment",
+    "nameLabel": "Display name",
+    "namePlaceholder": "e.g. Portable / Testing (folder name if empty)",
+    "rootLabel": "AviUtl2 folder",
+    "rootPlaceholder": "Folder containing aviutl2.exe",
+    "rootDialogTitle": "AviUtl2 root folder",
+    "portableLabel": "Portable mode (store data folder inside the AviUtl2 folder)",
+    "rootRequired": "Please select the AviUtl2 folder.",
+    "activeCannotRemove": "The active environment cannot be removed. Switch to another environment first.",
+    "empty": "No environments registered",
+    "messages": {
+      "switched": "Switched to {{name}}.",
+      "added": "Environment added.",
+      "updated": "Environment updated.",
+      "removed": "Environment removed."
+    }
+  },
+  "sidebar": {
+    "description": "Choose which items appear in the left main menu and shortcuts. Disabled items are hidden from the sidebar and their keyboard shortcuts are also disabled."
+  },
+  "extensionsPage": {
+    "title": "Extensions",
+    "description": "Manage AviUtl2 environments, backups, sidebar order, custom shortcuts, key bindings, package list display, package registration, catalog data, download restrictions, and hidden (blocked) items."
+  },
+  "historyPage": {
+    "title": "History",
+    "description": "View the history of installs, updates, rollbacks, and uninstalls. You can restore the previous version when a backup exists."
+  },
+  "customLaunch": {
+    "title": "Custom Launch",
+    "description": "Launch and place apps or URLs into custom screen zones.",
+    "openConfig": "Configure Zones",
+    "loading": "Loading...",
+    "reload": "Reload",
+    "save": "Save",
+    "launch": "Launch",
+    "delete": "Delete",
+    "primary": "Primary",
+    "zoneDefaultPrefix": "Zone",
+    "monitors": {
+      "title": "Monitors"
+    },
+    "zones": {
+      "title": "Zones ({{count}})",
+      "empty": "No zones yet. Click \"Configure Zones\" and drag on any monitor to create zones."
+    },
+    "workspaces": {
+      "title": "Workspaces ({{count}})",
+      "add": "Add Workspace",
+      "empty": "A workspace pairs apps or URLs with target zones. Assign a global hotkey to launch from anywhere."
+    },
+    "workspace": {
+      "defaultName": "Workspace {{index}}",
+      "namePlaceholder": "Workspace name",
+      "hotkeyPlaceholder": "Hotkey e.g. Ctrl+Alt+1",
+      "noHotkey": "No hotkey",
+      "unsaved": "Unsaved",
+      "registered": "Registered",
+      "registerFailed": "Registration failed",
+      "emptyItems": "No items yet. Click \"Add Item\" to add an app or URL.",
+      "addItem": "Add Item"
+    },
+    "item": {
+      "typeLabel": "Type",
+      "typeApp": "App",
+      "typeUrl": "URL / Browser",
+      "zoneLabel": "Target zone",
+      "zoneUnselected": "Select a zone",
+      "testLaunch": "Test Launch",
+      "displayName": "Display Name",
+      "displayNamePlaceholder": "(Optional) e.g. Calculator / AviUtl2",
+      "urlDisplayNamePlaceholder": "(Optional) e.g. Docs / YouTube",
+      "processName": "Process name",
+      "appPath": "Executable",
+      "args": "Arguments",
+      "workingDir": "Working Dir",
+      "workingDirPlaceholder": "(Optional)",
+      "browser": "Browser",
+      "browserDefault": "Default browser",
+      "appWindow": "--app window (no tabs, Chromium only)",
+      "skipWindowPlacement": "Skip window placement (for console or background apps)",
+      "zoneNotRequired": "No placement (zone not required)"
+    },
+    "overlay": {
+      "title": "Zone Editor",
+      "create": "Drag to create",
+      "move": "Drag zone to move",
+      "resize": "Bottom-right handle to resize",
+      "delete": "Delete key to remove",
+      "finish": "Done (Esc)",
+      "resizeTitle": "Drag to resize",
+      "newZone": "New Zone",
+      "monitorFallback": "Monitor {{index}}"
+    },
+    "messages": {
+      "saved": "Saved \"{{name}}\"",
+      "deleted": "Deleted \"{{name}}\"",
+      "launching": "Launching \"{{name}}\"...",
+      "testLaunching": "Running test launch..."
+    },
+    "picker": {
+      "openButton": "Add from Running Apps",
+      "title": "Select a Running App",
+      "searchPlaceholder": "Filter by title, exe name, or path...",
+      "createZone": "Create and assign a new zone from the current window position",
+      "empty": "No selectable windows found",
+      "pathUnavailable": "Path unavailable (elevated process?)",
+      "uwpApp": "UWP / Store app",
+      "uwpWarning": "UWP host (may not relaunch directly)",
+      "cancel": "Cancel",
+      "add": "Add",
+      "addCount": "Add {{count}} items",
+      "selectAll": "Select all",
+      "deselectAll": "Deselect all",
+      "selectedCount": "{{count}} selected",
+      "clearSelection": "Clear",
+      "added": "Added \"{{name}}\" (remember to save the workspace)",
+      "addedWithZone": "Added \"{{name}}\" with a zone from its current position (remember to save the workspace)",
+      "addedMany": "Added {{count}} apps (remember to save the workspace)",
+      "addedManyWithZone": "Added {{count}} apps with zones from their current positions (remember to save the workspace)"
+    },
+    "installedPicker": {
+      "openButton": "Add from Installed Apps",
+      "title": "Select Installed Apps",
+      "searchPlaceholder": "Filter by app name, process name, or path...",
+      "filterAll": "All",
+      "filterPackaged": "UWP / Store",
+      "filterDesktop": "Desktop",
+      "count": "{{shown}} / {{total}}",
+      "empty": "No matching apps found"
+    }
   }
 }

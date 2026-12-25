@@ -1,7 +1,7 @@
 [package]
 name = "aviutl2-catalog"
 description = "AviUtl2 Catalog"
-authors = ["Neosku"]
+authors = ["Neosku", "kanade-ak"]
 edition = "2024"
 
 [build-dependencies]
@@ -15,13 +15,13 @@ tauri-plugin-fs = "=2.4.5"
 tauri-plugin-http = "=2.5.7"
 tauri-plugin-process = "=2.3.1"
 tauri-plugin-shell = "=2.3.5"
+tauri-plugin-global-shortcut = "=2.3.2"
 tauri-plugin-single-instance = { version = "=2.4.0", features = ["deep-link"] }
 tauri-plugin-updater = "=2.10.0"
 tauri-plugin-window-state = "=2.4.1"
 anyhow = "1"
 arc-swap = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-dirs-next = "2"
 encoding_rs = "0.8"
 memchr = "2"
 memmap2 = "0.9"
@@ -44,16 +44,22 @@ url = "2"
 walkdir = "2"
 windows = { version = "0.62", features = [
   "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
   "Win32_System_Registry",
+  "Win32_Storage_EnhancedStorage",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_UI_Input_Ime",
   "Win32_UI_Shell",
+  "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
   "Win32_System_LibraryLoader",
   "Win32_System_Threading",
   "Win32_Graphics_Gdi",
+  "Win32_Graphics_Dwm",
 ] }
 wmi = "0.18"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
-zstd = "0.13"
 zip = { version = "8", default-features = false, features = ["deflate"] }
 
 [features]

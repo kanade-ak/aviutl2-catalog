@@ -1,42 +1,25 @@
 import type { ComponentType } from 'react';
 import type { ParseKeys } from 'i18next';
-import {
-  ExternalLink,
-  FolderOpen,
-  Link,
-  MessagesSquare,
-  PackageSearch,
-  PanelLeftClose,
-  PanelLeftOpen,
-  PlusCircle,
-  RefreshCw,
-  Settings,
-} from 'lucide-react';
+import { ExternalLink, FolderOpen, MessagesSquare, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
 import aviutl2Icon from '../../../src-tauri/icons/aviutl2.png';
 import type { SidebarButtonVariant, SidebarIconProps, SidebarIconType } from './components/SidebarButton';
+import { formatCustomShortcutKey, type CustomShortcut } from '@/utils/customShortcuts';
+import { resolveCustomShortcutIcon } from '@/utils/customShortcutIcons';
+import { defaultAltShortcutBinding, formatShortcutKeyBinding, type ShortcutKeyBinding } from '@/utils/shortcutKeys';
+import { MAIN_MENU_PLUGINS } from './mainMenu';
 import { type ActivePage, HOME_LIST_RESTORE_STATE } from './types';
 
-type SidebarRoutePage = Exclude<ActivePage, '' | 'package'>;
 type SidebarRouteMatchMode = 'exact' | 'prefix';
 
-export type SidebarActionId =
-  | 'home'
-  | 'links'
-  | 'updates'
-  | 'niconi-commons'
-  | 'register'
-  | 'launch-aviutl2'
-  | 'open-data-dir'
-  | 'feedback'
-  | 'settings'
-  | 'toggle-sidebar';
+export type SidebarActionId = string;
 
 export type SidebarActionHandler = () => void | Promise<void>;
-export type SidebarActionHandlers = Record<SidebarActionId, SidebarActionHandler>;
+export type SidebarActionHandlers = Record<string, SidebarActionHandler>;
 
 interface SidebarShortcutDefinition {
   code: KeyboardEvent['code'];
   label: string;
+  binding?: ShortcutKeyBinding;
 }
 
 interface SidebarRenderContext {
@@ -44,6 +27,7 @@ interface SidebarRenderContext {
   isSidebarCollapsed: boolean;
   updateAvailableCount: number;
   t: (key: SidebarTranslationKey) => string;
+  shortcutOverrides: Readonly<Record<string, ShortcutKeyBinding>>;
 }
 
 export type SidebarTranslationKey = ParseKeys<'nav'>;
@@ -72,7 +56,7 @@ type SidebarItemDefinition = SidebarItemLabelDefinition &
   SidebarItemIconDefinition & {
     id: SidebarActionId;
     variant?: SidebarButtonVariant;
-    page?: SidebarRoutePage;
+    page?: string;
     path?: string;
     matchMode?: SidebarRouteMatchMode;
     badgeCount?: number;
@@ -81,14 +65,8 @@ type SidebarItemDefinition = SidebarItemLabelDefinition &
     rightIcon?: ComponentType<{ size?: number; className?: string }>;
   };
 
-type SidebarRouteItemDefinition = SidebarItemDefinition & {
-  page: SidebarRoutePage;
-  path: string;
-  matchMode?: SidebarRouteMatchMode;
-};
-
 export interface SidebarSectionDefinition {
-  id: 'main-menu' | 'shortcuts' | 'app';
+  id: 'main-menu' | 'shortcuts' | 'custom-shortcuts' | 'app';
   label?: SidebarTranslationKey;
   className?: string;
   labelClassName?: string;
@@ -111,62 +89,6 @@ function AviUtlIcon({ size = 20, className }: SidebarIconProps) {
   return <img src={aviutl2Icon} alt="AviUtl2" width={size} height={size} className={className} />;
 }
 
-const niconiCommonsIcon = (
-  <svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <path d="M19.213 4.724h-5.816l2.388-2.275a.852.852 0 00.041-1.182.802.802 0 00-1.153-.043L11 4.724l-3.673-3.5a.802.802 0 00-1.153.043.85.85 0 00.042 1.182l2.387 2.275H2.788A1.8 1.8 0 001 6.535v10.863c0 1 .802 1.812 1.788 1.812h2.266l1.35 1.59a.518.518 0 00.816 0l1.35-1.59h4.86l1.35 1.59a.518.518 0 00.816 0l1.35-1.59h2.266c.99 0 1.788-.811 1.788-1.812V6.535c0-1-.799-1.81-1.787-1.81" />
-  </svg>
-);
-
-const homeSidebarItem = {
-  id: 'home',
-  labelKey: 'navigation.home',
-  icon: PackageSearch,
-  page: 'home',
-  path: '/',
-  matchMode: 'exact',
-  shortcut: { code: 'KeyP', label: 'Alt+P' },
-} as const satisfies SidebarRouteItemDefinition;
-
-const updatesSidebarItem = {
-  id: 'updates',
-  labelKey: 'navigation.updates',
-  icon: RefreshCw,
-  page: 'updates',
-  path: '/updates',
-  getBadgeCount: ({ updateAvailableCount }) => updateAvailableCount,
-  shortcut: { code: 'KeyU', label: 'Alt+U' },
-} as const satisfies SidebarRouteItemDefinition;
-
-const linksSidebarItem = {
-  id: 'links',
-  labelKey: 'navigation.links',
-  icon: Link,
-  page: 'links',
-  path: '/links',
-  variant: 'ghost',
-  shortcut: { code: 'KeyL', label: 'Alt+L' },
-} as const satisfies SidebarRouteItemDefinition;
-
-const niconiCommonsSidebarItem = {
-  id: 'niconi-commons',
-  labelKey: 'navigation.niconiCommons',
-  icon: niconiCommonsIcon,
-  page: 'niconi-commons',
-  path: '/niconi-commons',
-  variant: 'ghost',
-  shortcut: { code: 'KeyN', label: 'Alt+N' },
-} as const satisfies SidebarRouteItemDefinition;
-
-const registerSidebarItem = {
-  id: 'register',
-  labelKey: 'navigation.register',
-  icon: PlusCircle,
-  page: 'register',
-  path: '/register',
-  variant: 'ghost',
-  shortcut: { code: 'KeyR', label: 'Alt+R' },
-} as const satisfies SidebarRouteItemDefinition;
-
 const feedbackSidebarItem = {
   id: 'feedback',
   labelKey: 'navigation.feedback',
@@ -175,7 +97,7 @@ const feedbackSidebarItem = {
   path: '/feedback',
   variant: 'ghost',
   shortcut: { code: 'KeyF', label: 'Alt+F' },
-} as const satisfies SidebarRouteItemDefinition;
+} as const satisfies SidebarItemDefinition;
 
 const settingsSidebarItem = {
   id: 'settings',
@@ -185,19 +107,21 @@ const settingsSidebarItem = {
   path: '/settings',
   variant: 'ghost',
   shortcut: { code: 'KeyS', label: 'Alt+S' },
-} as const satisfies SidebarRouteItemDefinition;
+} as const satisfies SidebarItemDefinition;
 
-const SIDEBAR_ROUTE_ITEMS = [
-  homeSidebarItem,
-  updatesSidebarItem,
-  linksSidebarItem,
-  niconiCommonsSidebarItem,
-  registerSidebarItem,
-  feedbackSidebarItem,
-  settingsSidebarItem,
-] as const;
-
-type SidebarRouteActionId = (typeof SIDEBAR_ROUTE_ITEMS)[number]['id'];
+const mainMenuItems: readonly SidebarItemDefinition[] = MAIN_MENU_PLUGINS.map((plugin) => ({
+  id: plugin.id,
+  labelKey: plugin.labelKey,
+  icon: plugin.icon,
+  page: plugin.page,
+  path: plugin.path,
+  matchMode: plugin.matchMode,
+  variant: plugin.variant,
+  shortcut: plugin.shortcut,
+  getBadgeCount: plugin.getBadgeCount
+    ? (context) => plugin.getBadgeCount!({ updateAvailableCount: context.updateAvailableCount })
+    : undefined,
+}));
 
 export const SIDEBAR_SECTIONS: readonly SidebarSectionDefinition[] = [
   {
@@ -205,7 +129,7 @@ export const SIDEBAR_SECTIONS: readonly SidebarSectionDefinition[] = [
     label: 'sections.mainMenu',
     labelClassName: 'mb-1',
     hideDivider: true,
-    items: [homeSidebarItem, updatesSidebarItem, linksSidebarItem, niconiCommonsSidebarItem, registerSidebarItem],
+    items: mainMenuItems,
   },
   {
     id: 'shortcuts',
@@ -247,34 +171,110 @@ export const SIDEBAR_SECTIONS: readonly SidebarSectionDefinition[] = [
   },
 ];
 
+export function buildCustomShortcutSection(shortcuts: readonly CustomShortcut[]): SidebarSectionDefinition | null {
+  if (shortcuts.length === 0) return null;
+  return {
+    id: 'custom-shortcuts',
+    label: 'sections.customShortcuts',
+    className: 'pt-2',
+    labelClassName: 'mt-2 mb-1',
+    items: shortcuts.map((shortcut) => ({
+      id: `custom:${shortcut.id}`,
+      getLabel: () => shortcut.name,
+      getIcon: () => resolveCustomShortcutIcon(shortcut.iconType, shortcut.iconValue, shortcut.iconNode),
+      shortcut: shortcut.keyCode
+        ? {
+            code: shortcut.keyCode as KeyboardEvent['code'],
+            label: formatCustomShortcutKey(shortcut),
+            binding: {
+              code: shortcut.keyCode,
+              ctrl: Boolean(shortcut.keyCtrl),
+              alt: Boolean(shortcut.keyAlt),
+              shift: Boolean(shortcut.keyShift),
+            },
+          }
+        : undefined,
+    })),
+  };
+}
+
+export interface SidebarVisibilityItem {
+  id: SidebarActionId;
+  labelKey: SidebarTranslationKey;
+}
+
+export interface SidebarVisibilityGroup {
+  id: 'main-menu' | 'shortcuts';
+  labelKey: SidebarTranslationKey;
+  items: readonly SidebarVisibilityItem[];
+}
+
+// 設定画面で表示/非表示を切り替えられるサイドバー項目
+export const SIDEBAR_VISIBILITY_GROUPS: readonly SidebarVisibilityGroup[] = SIDEBAR_SECTIONS.flatMap((section) => {
+  if (section.id !== 'main-menu' && section.id !== 'shortcuts') return [];
+  if (!section.label) return [];
+  const items = section.items.flatMap((item) => (item.labelKey ? [{ id: item.id, labelKey: item.labelKey }] : []));
+  return [{ id: section.id, labelKey: section.label, items }];
+});
+
 export const SIDEBAR_SHORTCUTS = SIDEBAR_SECTIONS.flatMap((section) =>
   section.items.flatMap((item) => (item.shortcut ? [{ id: item.id, shortcut: item.shortcut }] : [])),
 );
 
-function matchesSidebarRoute(pathname: string, item: SidebarRouteItemDefinition): boolean {
+export interface SidebarShortcutSettingItem {
+  id: SidebarActionId;
+  labelKey: SidebarTranslationKey;
+  shortcut: SidebarShortcutDefinition;
+}
+
+// 拡張機能設定でキー変更できる既存ショートカット一覧
+export const SIDEBAR_SHORTCUT_ITEMS: readonly SidebarShortcutSettingItem[] = SIDEBAR_SECTIONS.flatMap((section) =>
+  section.items.flatMap((item) => {
+    if (!item.shortcut) return [];
+    const labelKey = (item.labelKey ??
+      (item.id === 'toggle-sidebar' ? 'items.toggleSidebar' : null)) as SidebarTranslationKey | null;
+    if (!labelKey) return [];
+    return [{ id: item.id, labelKey, shortcut: item.shortcut }];
+  }),
+);
+
+export function resolveSidebarShortcutBinding(
+  itemId: string,
+  shortcut: SidebarShortcutDefinition,
+  overrides: Readonly<Record<string, ShortcutKeyBinding>> = {},
+): ShortcutKeyBinding {
+  return overrides[itemId] ?? shortcut.binding ?? defaultAltShortcutBinding(shortcut.code);
+}
+
+function matchesSidebarRoute(pathname: string, item: { path: string; matchMode?: SidebarRouteMatchMode }): boolean {
   if (item.matchMode === 'exact') return pathname === item.path;
   return pathname.startsWith(item.path);
 }
 
 export function resolveAppShellActivePage(pathname: string): ActivePage {
-  const matchedRoute = SIDEBAR_ROUTE_ITEMS.find((item) => matchesSidebarRoute(pathname, item));
-  if (matchedRoute) return matchedRoute.page;
+  for (const section of SIDEBAR_SECTIONS) {
+    for (const item of section.items) {
+      if (item.page && item.path && matchesSidebarRoute(pathname, { path: item.path, matchMode: item.matchMode })) {
+        return item.page;
+      }
+    }
+  }
   if (pathname.startsWith('/package')) return 'package';
   return '';
 }
 
 export function createSidebarRouteActionHandlers(
   navigate: (path: string, options?: { state?: unknown }) => void,
-): Pick<SidebarActionHandlers, SidebarRouteActionId> {
-  return {
-    home: () => navigate(homeSidebarItem.path, { state: HOME_LIST_RESTORE_STATE }),
-    links: () => navigate(linksSidebarItem.path),
-    updates: () => navigate(updatesSidebarItem.path),
-    'niconi-commons': () => navigate(niconiCommonsSidebarItem.path),
-    register: () => navigate(registerSidebarItem.path),
-    feedback: () => navigate(feedbackSidebarItem.path),
-    settings: () => navigate(settingsSidebarItem.path),
-  };
+): SidebarActionHandlers {
+  const handlers: SidebarActionHandlers = {};
+  for (const section of SIDEBAR_SECTIONS) {
+    for (const item of section.items) {
+      if (!item.path) continue;
+      const { id, path, page } = item;
+      handlers[id] = () => navigate(path, page === 'home' ? { state: HOME_LIST_RESTORE_STATE } : undefined);
+    }
+  }
+  return handlers;
 }
 
 export function resolveSidebarItem(
@@ -288,7 +288,9 @@ export function resolveSidebarItem(
     variant: item.variant ?? 'default',
     isActive: item.page ? context.activePage === item.page : false,
     badgeCount: item.getBadgeCount ? item.getBadgeCount(context) : (item.badgeCount ?? 0),
-    shortcut: item.shortcut?.label,
+    shortcut: item.shortcut
+      ? formatShortcutKeyBinding(resolveSidebarShortcutBinding(item.id, item.shortcut, context.shortcutOverrides))
+      : undefined,
     rightIcon: item.rightIcon,
   };
 }

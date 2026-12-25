@@ -20,7 +20,7 @@ const TEST_OPERATION_LABEL_KEYS: Record<string, string> = {
 export function hasInstaller(item: unknown): item is InstallerRunnableItem & { installer: Installer } {
   if (!item || typeof item !== 'object') return false;
   const candidate = item as { installer?: unknown };
-  if (typeof candidate.installer !== 'object') return false;
+  if (!candidate.installer || typeof candidate.installer !== 'object') return false;
   const installer = candidate.installer as { installSteps?: unknown };
   return Array.isArray(installer.installSteps);
 }
@@ -89,8 +89,14 @@ export function normalizeInstallerConfig(raw: unknown): InstallerConfigLike {
     return { installSteps: [], uninstallSteps: [] };
   }
   const installer = raw as Record<string, unknown>;
+  const downloadSha256 =
+    typeof installer.downloadSha256 === 'string' ? installer.downloadSha256.trim().toLowerCase() : '';
+  if (downloadSha256 && !/^[0-9a-f]{64}$/.test(downloadSha256)) {
+    throw new Error('downloadSha256 must be a 64-character SHA-256 hex string');
+  }
   return {
     source: normalizeInstallerSource(installer.source),
+    ...(downloadSha256 ? { downloadSha256 } : {}),
     installSteps: normalizeInstallSteps(installer.installSteps),
     uninstallSteps: normalizeUninstallSteps(installer.uninstallSteps),
   };

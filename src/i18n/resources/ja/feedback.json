@@ -1,7 +1,9 @@
 {
   "header": {
     "title": "フィードバック",
-    "description": "不具合のご報告やご意見をお寄せください",
+    "description": "不具合報告を GitHub の Issue として送信します",
+    "dmNote": "X（<x>{{x}}</x>）の DM でも受け付けています。",
+    "modifiedNote": "改造版(非公式ビルド・フォーク)を使用している場合の不具合やご要望は、本家(公式リポジトリ)ではなく改造版の配布元へお問い合わせください。",
     "issuesLink": "報告済みの不具合"
   },
   "shared": {
@@ -17,7 +19,7 @@
     "private": "非公開",
     "publicTitle": "公開設定",
     "privateTitle": "非公開設定",
-    "publicDescription": "<strong>タイトル</strong> と <strong>詳細</strong> は公開されます。連絡先、添付ファイル、デバイス情報などのメタデータは公開されません",
+    "publicDescription": "<strong>タイトル</strong>・<strong>詳細</strong>・<strong>連絡先</strong>・環境情報などは公開 Issue に記載されます。個人情報（メールアドレス等）の入力にご注意ください。送信すると GitHub の Issue 作成ページが開きます。添付ファイルやログは Issue 作成ページで追加してください。",
     "privateDescription": "ご意見・お問い合わせの内容は公開されません。開発者のみが確認します"
   },
   "fields": {
@@ -26,7 +28,7 @@
     "contact": "連絡先",
     "bugTitlePlaceholder": "不具合の概要を入力してください",
     "bugDetailPlaceholder": "発生状況、再現手順、期待する動作などを詳しく入力してください",
-    "bugContactPlaceholder": "メールアドレスやXアカウント（開発者から連絡する場合があります）",
+    "bugContactPlaceholder": "Xアカウントなど（公開 Issue に記載されます。メールアドレス等の入力に注意）",
     "inquiryTitlePlaceholder": "件名を入力してください",
     "inquiryDetailPlaceholder": "ご意見やお問い合わせ内容を詳しく入力してください",
     "inquiryContactPlaceholder": "メールアドレスやXアカウント（必要に応じて開発者から連絡します）"
@@ -53,10 +55,12 @@
     "unavailable": "ログを取得できませんでした。"
   },
   "submit": {
-    "sending": "送信中..."
+    "sending": "送信中...",
+    "openGitHub": "GitHubでIssueを作成"
   },
   "messages": {
     "bugSuccess": "不具合報告を送信しました。ご協力ありがとうございます。",
+    "bugOpenedGitHub": "GitHub の Issue 作成ページを開きました。内容を確認して投稿してください。",
     "inquirySuccess": "意見/問い合わせを送信しました。ありがとうございます。"
   },
   "errors": {

@@ -1,4 +1,30 @@
-import { normalize } from './text';
+import { createQueryMatcher, type SearchableItem } from './searchQuery';
+
+export {
+  applySearchSuggestion,
+  buildDownloadSourceSearchKeys,
+  buildPackageFileSearchKeys,
+  buildPackageTypeSearchKeys,
+  buildPackageUrlSearchKeys,
+  createQueryMatcher,
+  extractGitHubOwnerKey,
+  extractGitHubRepoKey,
+  extractNiconiCommonsId,
+  filterItemsBySearchQuery,
+  formatSearchOperatorToken,
+  getActiveSearchToken,
+  parseSearchQuery,
+  SEARCH_SUGGESTIBLE_OPERATORS,
+  searchCatalogItems,
+  type ActiveSearchToken,
+  type ParsedSearchQuery,
+  type PartialRomajiMatchMode,
+  type SearchableItem,
+  type SearchFieldOperator,
+  type SearchFilterResult,
+  type SearchSuggestibleOperator,
+  type SearchTerm,
+} from './searchQuery';
 
 type NameSortable = {
   nameKey?: string | null;
@@ -10,17 +36,13 @@ type FilterableItem = {
 };
 
 type SortableItem = NameSortable & {
+  authorKey?: string | null;
   updatedAt?: number | null;
+  addedAtTimestamp?: number | null;
   popularityScore?: number;
   popularity?: number;
   trend?: number;
   catalogIndex?: number;
-};
-
-type SearchableItem = {
-  nameKey?: string | null;
-  authorKey?: string | null;
-  summaryKey?: string | null;
 };
 
 export const PRIMARY_PACKAGE_TYPES = [
@@ -122,19 +144,24 @@ function toFiniteNumber(value: unknown): number | null {
 
 export function matchQuery(item: SearchableItem, q: unknown): boolean {
   if (!q) return true;
-  const keys = [item.nameKey || '', item.authorKey || '', item.summaryKey || ''];
-  const terms = normalize(q).split(/\s+/).filter(Boolean);
-  return terms.every((t) => keys.some((k) => k.includes(t)));
+  return createQueryMatcher(q)(item);
 }
 
 export function filterByTagsAndType<T extends FilterableItem>(
   items: T[],
   tags: string[] = [],
   types: PackageTypeFilterKey[] = [],
+  options: { tagMode?: 'any' | 'all'; excludedTags?: string[] } = {},
 ): T[] {
   return items.filter((it) => {
     const itemTags = Array.isArray(it.tags) ? it.tags.filter((tag): tag is string => typeof tag === 'string') : [];
-    const tagOk = !tags.length || itemTags.some((tag) => tags.includes(tag));
+    const tagOk =
+      !tags.length ||
+      (options.tagMode === 'all'
+        ? tags.every((tag) => itemTags.includes(tag))
+        : itemTags.some((tag) => tags.includes(tag)));
+    const excluded = options.excludedTags ?? [];
+    if (excluded.some((tag) => itemTags.includes(tag))) return false;
     const rawType = normalizePackageType(it.packageType);
     const itemTypeKey = packageTypeKeyFromRaw(rawType);
     const typeOk =
@@ -155,6 +182,12 @@ export function getSorter(
   if (key === 'name') {
     if (dir === 'desc') return (a: SortableItem, b: SortableItem): number => -cmpNameAsc(a, b);
     return cmpNameAsc;
+  }
+  if (key === 'author') {
+    return (a: SortableItem, b: SortableItem): number => {
+      const cmp = (a.authorKey || '').localeCompare(b.authorKey || '');
+      return (dir === 'desc' ? -cmp : cmp) || cmpNameAsc(a, b);
+    };
   }
   if (key === 'popularity') {
     const compareByUpdatedAt = (a: SortableItem, b: SortableItem): number => {
@@ -203,15 +236,15 @@ export function getSorter(
   if (key === 'added') {
     if (dir === 'asc') {
       return (a: SortableItem, b: SortableItem): number => {
-        const ap = toFiniteNumber(a.catalogIndex);
-        const bp = toFiniteNumber(b.catalogIndex);
+        const ap = toFiniteNumber(a.addedAtTimestamp ?? a.catalogIndex);
+        const bp = toFiniteNumber(b.addedAtTimestamp ?? b.catalogIndex);
         const d = (ap == null ? Number.POSITIVE_INFINITY : ap) - (bp == null ? Number.POSITIVE_INFINITY : bp);
         return d || cmpNameAsc(a, b);
       };
     }
     return (a: SortableItem, b: SortableItem): number => {
-      const ap = toFiniteNumber(a.catalogIndex);
-      const bp = toFiniteNumber(b.catalogIndex);
+      const ap = toFiniteNumber(a.addedAtTimestamp ?? a.catalogIndex);
+      const bp = toFiniteNumber(b.addedAtTimestamp ?? b.catalogIndex);
       const d = (bp == null ? Number.NEGATIVE_INFINITY : bp) - (ap == null ? Number.NEGATIVE_INFINITY : ap);
       return d || cmpNameAsc(a, b);
     };

@@ -40,7 +40,7 @@
     },
     "support-feedback": {
       "title": "피드백",
-      "description": "버그 신고, 기능 요청, 문의를 보내는 양식"
+      "description": "버그 신고를 보내는 양식 (GitHub Issue 작성 페이지가 열립니다)"
     },
     "support-register": {
       "title": "패키지 등록",

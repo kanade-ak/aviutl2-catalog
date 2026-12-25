@@ -14,20 +14,11 @@
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",
     "core:window:allow-minimize",
+    "core:window:allow-unminimize",
     "core:window:allow-start-dragging",
     "core:window:allow-close",
     "shell:default",
     "shell:allow-open",
-    {
-      "identifier": "shell:allow-execute",
-      "allow": [
-        {
-          "name": "explorer",
-          "cmd": "explorer.exe",
-          "args": true
-        }
-      ]
-    },
     "dialog:default",
     "dialog:allow-open",
     "dialog:allow-save",
@@ -67,6 +58,17 @@
     },
     {
       "identifier": "fs:allow-write-file",
+      "allow": [
+        "C:/Program Files/AviUtl2",
+        "C:/Program Files/AviUtl2/**",
+        "C:/ProgramData/aviutl2/Plugin",
+        "C:/ProgramData/aviutl2/Plugin/**",
+        "C:/ProgramData/aviutl2/Script",
+        "C:/ProgramData/aviutl2/Script/**"
+      ]
+    },
+    {
+      "identifier": "fs:allow-write-text-file",
       "allow": [
         "C:/Program Files/AviUtl2",
         "C:/Program Files/AviUtl2/**",

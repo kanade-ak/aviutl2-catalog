@@ -15,7 +15,8 @@ export async function showCurrentWindow(): Promise<void> {
 }
 
 export function getWindowMode(): AppMode {
-  if (window.location.search.includes('window=init-setup')) return 'init';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('window') === 'init-setup') return 'init';
 
   try {
     if (tauriWindow.getCurrentWindow().label === 'init-setup') return 'init';

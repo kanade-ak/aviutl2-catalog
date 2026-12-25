@@ -6,16 +6,21 @@
     "niconiCommons": "Niconi Commons",
     "register": "패키지 등록",
     "feedback": "피드백",
-    "settings": "설정"
+    "settings": "설정",
+    "extensions": "확장 기능",
+    "history": "기록",
+    "customLaunch": "사용자 지정 실행"
   },
   "sections": {
     "mainMenu": "메인 메뉴",
-    "shortcuts": "바로가기"
+    "shortcuts": "바로가기",
+    "customShortcuts": "추가 바로 가기"
   },
   "items": {
     "launchAviutl2": "AviUtl2 실행",
     "openDataDir": "데이터 폴더 열기",
     "openSidebar": "사이드바 열기",
-    "closeSidebar": "사이드바 닫기"
+    "closeSidebar": "사이드바 닫기",
+    "toggleSidebar": "사이드바 열기/닫기"
   }
 }

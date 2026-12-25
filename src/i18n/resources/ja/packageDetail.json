@@ -7,10 +7,33 @@
     "removing": "削除中…",
     "remove": "削除",
     "install": "インストール",
-    "missingInstaller": "インストールが未実装です"
+    "missingInstaller": "インストールが未実装です",
+    "rollback": "ロールバック",
+    "missingUninstaller": "アンインストール手順が定義されていないため削除できません。",
+    "missingUninstallerWithFiles": "アンインストール定義を取得できないため削除を中止しました。ファイルがディスク上に残っています。"
   },
   "card": {
-    "openDetails": "{{name}} の詳細を開く"
+    "openDetails": "{{name}} の詳細を開く",
+    "favorite": "お気に入りに追加",
+    "unfavorite": "お気に入りから削除",
+    "openMenu": "カードメニューを開く",
+    "closeMenu": "カードメニューを閉じる",
+    "openDistributionSite": "配布サイトを表示",
+    "filterByAuthor": "作者「{{author}}」で絞り込む",
+    "matchBadges": {
+      "id": "ID一致",
+      "commons": "コモンズ一致",
+      "tag": "タグ一致",
+      "originalAuthor": "原作者一致",
+      "license": "ライセンス一致",
+      "file": "ファイル一致",
+      "url": "URL一致",
+      "source": "配布元一致"
+    }
+  },
+  "sourceMismatch": {
+    "title": "別ソースからの更新",
+    "confirm": "このパッケージは {{source}} から導入されましたが、現在のソースは {{current}} です。現在の定義で更新しますか？"
   },
   "carousel": {
     "region": "スクリーンショットカルーセル",
@@ -49,7 +72,8 @@
   "errors": {
     "actionFailed": "{{action}}に失敗しました\n\n{{detail}}",
     "detailLoadFailed": "詳細データを読み込めませんでした。",
-    "relationsLoadFailed": "関連情報を読み込めませんでした。"
+    "relationsLoadFailed": "関連情報を読み込めませんでした。",
+    "downloadPolicyBlocked": "設定でこの配布元からのダウンロードが無効になっているため、このパッケージはダウンロードできません。"
   },
   "header": {
     "uncategorized": "未分類"
@@ -93,5 +117,45 @@
     "replaces": "置き換え",
     "forkOf": "fork 元",
     "missingPackages": "カタログに見つからないID: {{ids}}"
+  },
+  "block": {
+    "hidePackage": "このパッケージを非表示",
+    "hideAuthor": "作者「{{author}}」を非表示",
+    "unhidePackage": "非表示を解除",
+    "unhideAuthor": "作者の非表示を解除",
+    "hiddenNotice": "このパッケージは非表示（ブロック）に設定されています。",
+    "hiddenByAuthor": "作者「{{author}}」を非表示に設定しています。"
+  },
+  "rollback": {
+    "label": "前のバージョンに戻す",
+    "button": "{{version}} に戻す",
+    "busy": "ロールバック中…"
+  },
+  "preview": {
+    "bannerTitle": "送信予定プレビュー",
+    "bannerDescription": "登録送信前の実際の詳細画面プレビューです。インストールや非表示などの操作は無効になっています。",
+    "badgeCreate": "新規作成",
+    "badgeUpdate": "既存更新",
+    "badgeMissingId": "ID未入力",
+    "idUnset": "未入力",
+    "editShort": "編集",
+    "editInRegister": "登録画面でこのパッケージを開く",
+    "backToRegisterEdit": "このパッケージの編集に戻る",
+    "backToRegisterPackage": "登録画面でこのパッケージに戻る",
+    "backToDraftPreview": "送信予定プレビューに戻る",
+    "openLivePackage": "公開中のページを見る",
+    "openRegisterPage": "パッケージ登録を開く",
+    "openedFromRegisterBanner": "パッケージ登録画面から現在の公開ページを表示しています。",
+    "actionsDisabledHint": "プレビュー表示中のため、インストール・更新・非表示は実行できません。",
+    "draftNotFound": "対象の送信予定下書きが見つかりませんでした。",
+    "draftNotFoundDescription": "下書きが削除または送信完了された可能性があります。"
+  },
+  "dependencies": {
+    "confirmTitle": "依存パッケージのインストール",
+    "confirmMessage": "このパッケージには以下の必須依存パッケージが必要です。先にこれらをインストールして続行しますか？\n\n{{packages}}"
+  },
+  "deepLink": {
+    "confirmInstallTitle": "外部リンクからのインストール確認",
+    "confirmInstallMessage": "外部リンクから「{{package}}」のインストールが要求されました。インストールを開始しますか？"
   }
 }

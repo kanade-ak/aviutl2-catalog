@@ -24,7 +24,10 @@
     "deleteDraftAria": "删除 {{id}} 的暂存内容",
     "noDrafts": "没有待提交的包。",
     "searchPlaceholder": "搜索包...",
-    "unknownAuthor": "未知作者"
+    "unknownAuthor": "未知作者",
+    "targetOnlyBadge": "仅指定作者",
+    "targetPackagesHeading": "指定的作者 / 注册者 ({{count}}个)",
+    "otherPackagesHeading": "其他包 ({{count}}个)"
   },
   "submitBar": {
     "guide": "说明网站",
@@ -36,6 +39,7 @@
   },
   "preview": {
     "title": "预览",
+    "openFullPreview": "打开实际预览",
     "switchToLight": "切换到浅色模式",
     "switchToDark": "切换到深色模式",
     "fallbackName": "包名称",
@@ -92,6 +96,31 @@
     "installerDetectIncomplete": "检测到的版本为“未检测到”或“未知”，无法视为完成。",
     "installerTestFailed": "安装测试失败。\n\n{{detail}}",
     "uninstallerMissingTarget": "找不到要删除的对象，无法完成测试。",
-    "uninstallerTestFailed": "删除测试失败。\n\n{{detail}}"
+    "uninstallerTestFailed": "删除测试失败。\n\n{{detail}}",
+    "installerVersionMismatch": "检测到的版本（{{detected}}）与最新版本（{{expected}}）不一致。",
+    "uninstallerFilesRemaining": "删除测试后，版本跟踪文件仍残留在测试文件夹中。",
+    "syncUninstallNoCopySteps": "由于未定义复制步骤（copy），无法生成卸载步骤。",
+    "jsonExportFailed": "复制 JSON 失败：{{detail}}",
+    "submitBlockedOfficialRepo": "安全保护已阻止向官方仓库（{{repo}}）直接提交 PR。",
+    "submitTimeout": "提交请求超时（{{seconds}} 秒）。",
+    "deriveUninstallDirCopyFromVersions": "已根据最新版本的文件列表补全目录复制（{{from}} -> {{to}}）的删除目标。如有其他安装文件，请手动添加。",
+    "deriveUninstallDirCopyManual": "无法为目录复制（{{from}} -> {{to}}）自动生成删除路径，因为其内容会直接复制到目标目录。请运行 ZIP 解析或手动指定删除目标文件。",
+    "packageFileEmpty": "未找到可解析的文件。",
+    "packageFileUrlRequired": "请输入要解析的下载 URL。",
+    "packageFileUrlHttps": "请输入以 https:// 开头的下载 URL。",
+    "packageFileSelectAtLeastOne": "请至少勾选 1 个要应用的目标文件。",
+    "packageFileSourceLocal": "本地文件",
+    "packageFileSourceDirectUrl": "直接 URL",
+    "packageFilePickerTitle": "选择软件包文件（ZIP / 单个插件或脚本）",
+    "packageFilePickerFilter": "软件包 / 插件 / 脚本",
+    "packageFilePickerAllFiles": "所有文件",
+    "packageFileAppliedInstallSteps": "安装步骤 {{count}} 步",
+    "packageFileAppliedUninstallSteps": "卸载步骤 {{count}} 步",
+    "packageFileAppliedVersionFiles": "版本检测文件 {{count}} 个（已计算 xxh128）",
+    "packageFileAppliedSummary": "已应用：{{parts}}",
+    "packageFileAppliedNone": "未选择要应用的项目。",
+    "versionHashRecalcNotFound": "在安装目录中未找到目标文件：{{paths}}",
+    "versionHashRecalcPartial": "已更新 {{count}} 个（未找到：{{paths}}）",
+    "versionHashRecalcFailed": "批量重新计算哈希失败：{{detail}}"
   }
 }

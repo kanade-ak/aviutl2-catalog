@@ -22,6 +22,8 @@
     "hashLabel": "雜湊值（xxh128）",
     "hashMissing": "未計算",
     "sourceFile": "原始檔名",
-    "chooseAndHash": "選擇檔案並計算雜湊"
+    "chooseAndHash": "選擇檔案並計算雜湊",
+    "duplicateVersionWarning": "偵測到重複的版本名稱：{{versions}}（請在送出前排除重複）。",
+    "duplicatePathWarning": "同一版本內存在重複的檔案路徑：{{paths}}"
   }
 }

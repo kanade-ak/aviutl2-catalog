@@ -7,10 +7,33 @@
     "removing": "移除中...",
     "remove": "移除",
     "install": "安裝",
-    "missingInstaller": "尚未實作安裝功能"
+    "missingInstaller": "尚未實作安裝功能",
+    "rollback": "回復",
+    "missingUninstaller": "未定義移除步驟，無法移除此套件。",
+    "missingUninstallerWithFiles": "無法取得移除定義且磁碟上仍存在檔案，已中止移除。"
   },
   "card": {
-    "openDetails": "開啟 {{name}} 的詳細資訊"
+    "openDetails": "開啟 {{name}} 的詳細資訊",
+    "favorite": "加入收藏",
+    "unfavorite": "取消收藏",
+    "openMenu": "開啟卡片選單",
+    "closeMenu": "關閉卡片選單",
+    "openDistributionSite": "開啟散佈網站",
+    "filterByAuthor": "依作者「{{author}}」篩選",
+    "matchBadges": {
+      "id": "ID 符合",
+      "commons": "Commons 符合",
+      "tag": "標籤符合",
+      "originalAuthor": "原作者符合",
+      "license": "授權符合",
+      "file": "檔案符合",
+      "url": "URL 符合",
+      "source": "來源符合"
+    }
+  },
+  "sourceMismatch": {
+    "title": "從不同來源更新",
+    "confirm": "此套件安裝自 {{source}}，但目前來源為 {{current}}。要使用目前定義更新嗎？"
   },
   "carousel": {
     "region": "截圖輪播",
@@ -49,7 +72,8 @@
   "errors": {
     "actionFailed": "{{action}} 失敗\n\n{{detail}}",
     "detailLoadFailed": "載入套件詳細資料失敗。",
-    "relationsLoadFailed": "載入相關套件資料失敗。"
+    "relationsLoadFailed": "載入相關套件資料失敗。",
+    "downloadPolicyBlocked": "由於設定中已停用從此來源下載，無法下載此套件。"
   },
   "header": {
     "uncategorized": "未分類"
@@ -93,5 +117,45 @@
     "replaces": "取代",
     "forkOf": "Fork 自",
     "missingPackages": "目錄中找不到的 ID：{{ids}}"
+  },
+  "block": {
+    "hidePackage": "隱藏此套件",
+    "hideAuthor": "隱藏作者「{{author}}」",
+    "unhidePackage": "取消隱藏",
+    "unhideAuthor": "取消隱藏作者",
+    "hiddenNotice": "此套件已設定為隱藏（封鎖）。",
+    "hiddenByAuthor": "已將作者「{{author}}」設定為隱藏。"
+  },
+  "rollback": {
+    "label": "回復到上一版本",
+    "button": "回復到 {{version}}",
+    "busy": "正在回復…"
+  },
+  "preview": {
+    "bannerTitle": "待送出預覽",
+    "bannerDescription": "送出前的實際詳情頁預覽。安裝與隱藏操作已停用。",
+    "badgeCreate": "新建",
+    "badgeUpdate": "更新現有",
+    "badgeMissingId": "未填 ID",
+    "idUnset": "未填寫",
+    "editShort": "編輯",
+    "editInRegister": "在註冊頁面開啟此套件",
+    "backToRegisterEdit": "返回編輯此套件",
+    "backToRegisterPackage": "返回註冊頁面的此套件",
+    "backToDraftPreview": "返回待送出預覽",
+    "openLivePackage": "檢視已發佈頁面",
+    "openRegisterPage": "開啟套件註冊頁面",
+    "openedFromRegisterBanner": "正在從套件註冊頁面檢視目前已發佈頁面。",
+    "actionsDisabledHint": "預覽模式下無法執行安裝、更新或隱藏操作。",
+    "draftNotFound": "找不到對應的待送出草稿。",
+    "draftNotFoundDescription": "該草稿可能已被刪除或已送出。"
+  },
+  "dependencies": {
+    "confirmTitle": "安裝必要相依套件",
+    "confirmMessage": "此套件需要以下必要相依套件。是否先安裝這些相依套件再繼續？\n\n{{packages}}"
+  },
+  "deepLink": {
+    "confirmInstallTitle": "確認來自外部連結的安裝",
+    "confirmInstallMessage": "外部連結要求安裝「{{package}}」。是否開始安裝？"
   }
 }

@@ -1,5 +1,5 @@
-import { computeStableTextHash } from './helpers';
-import { normalizeInstallStepState, normalizeUninstallStepState } from './installerRules';
+import { computeStableTextHash, samePackageId } from './helpers';
+import { normalizeInstallStepState, normalizeUninstallStepState, parseArgsText } from './installerRules';
 import type { RegisterCatalogItem, RegisterPackageForm } from './types';
 
 export type RegisterDraftTestState = 'not_required' | 'ready' | 'blocked';
@@ -13,12 +13,13 @@ function normalizeInstaller(installer: RegisterPackageForm['installer']) {
     githubRepo: installer.githubRepo.trim(),
     githubPattern: installer.githubPattern.trim(),
     googleDriveId: installer.googleDriveId.trim(),
+    downloadSha256: installer.downloadSha256.trim().toLowerCase(),
     installSteps: installer.installSteps.map((step) => {
       const normalized = normalizeInstallStepState(step);
       return {
         action: normalized.action,
         path: normalized.path.trim(),
-        argsText: normalized.argsText.trim(),
+        args: parseArgsText(normalized.argsText),
         from: normalized.from.trim(),
         to: normalized.to.trim(),
         elevate: normalized.elevate === true,
@@ -29,7 +30,7 @@ function normalizeInstaller(installer: RegisterPackageForm['installer']) {
       return {
         action: normalized.action,
         path: normalized.path.trim(),
-        argsText: normalized.argsText.trim(),
+        args: parseArgsText(normalized.argsText),
         elevate: normalized.elevate === true,
       };
     }),
@@ -42,7 +43,7 @@ function normalizeVersions(versions: RegisterPackageForm['versions']) {
     releaseDate: version.releaseDate.trim(),
     files: version.files.map((file) => ({
       path: file.path.trim(),
-      xxh128: file.xxh128.trim(),
+      xxh128: file.xxh128.trim().toLowerCase(),
     })),
   }));
 }
@@ -66,7 +67,7 @@ export function findRegisterCatalogItem(
 ): RegisterCatalogItem | null {
   const normalizedPackageId = packageId.trim();
   if (!normalizedPackageId) return null;
-  return catalogItems.find((item) => item.id === normalizedPackageId) || null;
+  return catalogItems.find((item) => samePackageId(item.id, normalizedPackageId)) || null;
 }
 
 export function resolveRegisterCatalogRelevantHash(catalogItems: RegisterCatalogItem[], packageId: string): string {

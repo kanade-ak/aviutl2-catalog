@@ -5,9 +5,12 @@
   },
   "sections": {
     "app": "应用设置",
+    "catalogSource": "目录数据",
     "developer": "维护者",
     "dataManagement": "数据管理",
-    "appInfo": "应用信息"
+    "appInfo": "应用信息",
+    "environments": "AviUtl2 环境",
+    "sidebar": "侧边栏显示"
   },
   "app": {
     "aviutl2Root": {
@@ -23,7 +26,9 @@
     "portableMode": {
       "title": "便携模式",
       "recommendedOff": "建议关闭",
-      "description": "将插件和脚本保存到与 aviutl2.exe 同目录下的 data 文件夹中"
+      "description": "将插件和脚本保存到与 aviutl2.exe 同目录下的 data 文件夹中",
+      "mismatchWarning": "检测到 AviUtl2 文件夹内存在 data 文件夹，AviUtl2 本体将以便携模式运行。保持标准模式会导致安装与检测路径不一致。",
+      "switchToPortable": "开启便携模式"
     },
     "theme": {
       "title": "深色模式"
@@ -43,7 +48,52 @@
       "dialogTitle": "选择本地文件"
     }
   },
+  "catalogSource": {
+    "current": "当前来源",
+    "cache": "正在使用缓存（最后获取：{{date}}）",
+    "unknownDate": "未知",
+    "kind": {
+      "label": "目录类型",
+      "official": "官方 GitHub 仓库",
+      "github": "自定义 GitHub 仓库",
+      "local": "本地 index.json"
+    },
+    "repository": { "label": "仓库 (owner/repository)" },
+    "ref": { "label": "分支或标签" },
+    "official": { "description": "使用官方 V1 index.json 和 setup.json。" },
+    "local": {
+      "label": "本地 index.json",
+      "description": "同一文件夹中还需要有效的 setup.json。本地来源不支持 UpdateChecker 更新检查。",
+      "dialogTitle": "选择本地 index.json"
+    },
+    "trust": {
+      "title": "信任此自定义目录吗？",
+      "message": "将应用 {{source}}。软件包下载地址以及安装和卸载命令也将遵循此目录。分发来源限制仍然有效。是否继续？",
+      "description": "请仅指定可信的 V1 目录。应用前会要求确认。"
+    },
+    "busy": "软件包操作期间无法更改目录来源。",
+    "actions": {
+      "working": "正在检查…",
+      "test": "测试连接",
+      "apply": "验证并应用",
+      "applyValidated": "应用已验证内容",
+      "useOfficial": "恢复官方来源"
+    },
+    "status": {
+      "validated": "已验证 {{count}} 个软件包和 setup.json。",
+      "applied": "已切换到包含 {{count}} 个软件包的目录。"
+    },
+    "errors": {
+      "loadFailed": "无法读取目录来源设置。",
+      "validationFailed": "目录验证失败。",
+      "applyFailed": "无法应用目录来源。",
+      "rollbackFailed": "无法恢复先前的设置。现在显示已保存的新来源。请重新加载目录。",
+      "revalidate": "AviUtl2 环境已更改。请重新测试连接。",
+      "setupMissing": "setup.json 引用的软件包不在目录中：{{ids}}"
+    }
+  },
   "dataManagement": {
+    "legacySource": "旧格式 / 无来源信息",
     "packages": "导出/导入包列表",
     "export": "导出",
     "import": "导入",
@@ -65,6 +115,7 @@
     },
     "messages": {
       "exportSaved": "导出文件已保存。",
+      "importPlan": "安装 {{install}} 个，删除 {{remove}} 个，未知 {{unknown}} 个，当前来源不提供的版本指定 {{versionMismatches}} 个。\n输入来源：{{source}}\n当前来源：{{currentSource}}\n是否继续？",
       "importConfirm": "将根据导入内容安装/删除包。\n是否继续？"
     },
     "summary": {
@@ -79,14 +130,28 @@
     "errors": {
       "exportFailed": "导出失败。请检查权限或保存位置。",
       "importFailed": "导入失败。",
+      "versionUnavailable": "指定版本 {{version}} 不是当前目录的最新版本，无法安全安装。",
       "invalidImportFormat": "导入文件格式不正确。",
       "invalidJson": "无法读取导入文件的JSON。",
       "emptyImport": "导入文件内容为空。",
       "catalogMissing": "未加载目录信息。"
     }
   },
+  "orphans": {
+    "title": "目录中不存在的安装项",
+    "description": "这些安装记录不在当前目录中。删除记录不会删除文件。",
+    "version": "记录版本",
+    "source": "安装来源",
+    "unknownVersion": "未知",
+    "removeRecord": "删除记录",
+    "confirm": "要删除 {{id}} 的安装记录吗？不会删除文件。"
+  },
   "appInfo": {
     "version": "版本",
+    "checkUpdates": "检查更新",
+    "checking": "正在检查…",
+    "upToDate": "已是最新版本",
+    "checkFailed": "无法检查更新",
     "license": "许可证",
     "licenseBody": "本软件基于 MIT License 提供。许可证全文请参阅 LICENSE.txt。"
   },
@@ -102,5 +167,393 @@
     "catalogReloadFailed": "目录重新加载失败。",
     "languageApplyFailed": "设置已保存，但无法立即应用显示语言。",
     "saveFailed": "保存失败。请检查权限或路径。"
+  },
+  "extension": {
+    "packageList": {
+      "title": "包列表",
+      "description": "切换包列表卡片的布局与快捷操作显示。",
+      "useClassicCard": {
+        "title": "恢复原版目录卡片显示",
+        "description": "启用后将关闭收藏功能、卡片菜单（⋮）和点击作者名筛选，恢复将类型徽章显示在缩略图右上角的原版目录卡片布局。"
+      },
+      "showSearchOperatorSuggestions": {
+        "title": "显示搜索运算符候选",
+        "description": "聚焦搜索框时，显示 author:、tag: 等搜索运算符与值候选弹窗。即使关闭，仍可手动输入搜索运算符进行搜索。"
+      }
+    },
+    "register": {
+      "title": "包注册页面",
+      "description": "调整包注册页面的输入 UI 与提交前预览显示设置。",
+      "showPendingPreviewInHome": {
+        "title": "在包列表顶部显示待提交预览",
+        "description": "将待提交列表中的包以实际卡片形式显示在包列表顶部。点击卡片即可预览实际详情页。"
+      },
+      "tagSuggestionsPosition": {
+        "title": "标签候选显示位置",
+        "description": "切换现有标签候选显示在输入框上方还是下方。如果与输入法候选框重叠，建议选择「上方」。",
+        "top": "上方",
+        "bottom": "下方"
+      },
+      "targetAuthors": {
+        "title": "指定作者 / 注册者",
+        "description": "搜索并指定要在包注册页面包列表中优先显示或筛选的作者/注册者名称（支持多选，按 Enter 可直接添加自定义名称）。",
+        "searchPlaceholder": "搜索作者/注册者名称（按 Enter 添加）...",
+        "candidatesLabel": "作者 / 注册者候选",
+        "matchedCount": "“{{query}}”匹配：{{matched}} / {{total}} 项",
+        "showingPopular": "包数量前 {{shown}} / 共 {{total}} 位",
+        "showingAll": "全部 {{total}} 位（按包数量排序）",
+        "showAll": "显示全部 ({{total}})",
+        "collapse": "折叠",
+        "clearSearch": "清除筛选",
+        "clearAll": "清除指定",
+        "removeAria": "移除 {{author}}",
+        "noMatches": "没有匹配“{{query}}”的作者或注册者候选（可按 Enter 直接添加）"
+      },
+      "showOtherPackages": {
+        "title": "在列表中显示其他包",
+        "description": "指定作者 / 注册者后，是否也在下方显示其他作者的包。开启时会将指定作者的包置顶显示，关闭时仅显示指定作者 / 注册者的包。"
+      }
+    },
+    "download": {
+      "title": "下载限制",
+      "description": "选择允许下载的来源。GitHub 始终允许。",
+      "allowAviutlRoom": {
+        "title": "AviUtl2 小屋（本体）",
+        "description": "允许从 AviUtl2 小屋（spring-fragrance.mints.ne.jp）下载。"
+      },
+      "allowDirectUrl": {
+        "title": "其他直接 URL",
+        "description": "允许从 AviUtl2 小屋、GitHub、Google 云端硬盘和 BOOTH 以外的直接 URL 下载。"
+      },
+      "allowGoogleDrive": {
+        "title": "Google 云端硬盘",
+        "description": "允许通过 Google 云端硬盘下载。"
+      },
+      "allowBooth": {
+        "title": "BOOTH",
+        "description": "允许通过 BOOTH 下载。"
+      },
+      "hideRestrictedPackages": {
+        "title": "隐藏受下载限制的软件包",
+        "description": "在包列表和更新中心中隐藏来自已禁用下载来源的软件包。"
+      },
+      "confirmDeepLinkInstall": {
+        "title": "通过深层链接自动安装前进行确认",
+        "description": "在执行外部链接（?install=true）请求的软件包安装前显示确认对话框。"
+      },
+      "maxDownloadSize": {
+        "title": "下载文件大小限制",
+        "description": "以 MB 为单位限制每个下载文件的大小。（范围：{{min}}–{{max}} MB，默认：{{defaultMb}} MB）",
+        "save": "保存",
+        "invalidRange": "请输入 {{min}} 到 {{max}} MB 之间的整数。"
+      },
+      "maxExtractSize": {
+        "title": "压缩包实际解压大小上限（ZIP / 7z）",
+        "description": "设置解压 ZIP 或 7z SFX 时的总解压大小上限（单位：MB）。如果大容量包解压失败，请调大此数值。（范围：{{min}}–{{max}} MB，默认：{{defaultMb}} MB）",
+        "save": "保存",
+        "reset": "恢复默认",
+        "currentHint": "当前上限：{{mb}} MB（约 {{gb}}）",
+        "invalidRange": "请输入 {{min}} 到 {{max}} 之间的整数（MB）。"
+      }
+    },
+    "block": {
+      "title": "隐藏",
+      "description": "从列表和更新中心隐藏已屏蔽作者的包以及单独隐藏的包。",
+      "blockedAuthors": "已屏蔽的作者",
+      "blockedPackages": "已隐藏的包",
+      "noBlockedAuthors": "没有已屏蔽的作者",
+      "noBlockedPackages": "没有已隐藏的包",
+      "unblock": "解除"
+    },
+    "history": {
+      "title": "安装历史",
+      "description": "安装、更新、回滚、删除的历史。历史记录保存 10 天，并从较早日期起自动删除。存在备份时可以恢复到上一版本。",
+      "empty": "没有安装历史",
+      "clear": "清除历史",
+      "clearWithBackupsConfirm": "这将清除安装历史并删除 {{count}} 个关联的覆盖备份。是否继续？",
+      "rollback": "恢复到 {{version}}",
+      "rollbackBusy": "正在恢复…",
+      "action": {
+        "install": "安装",
+        "update": "更新",
+        "rollback": "回滚",
+        "uninstall": "删除",
+        "launch": "启动"
+      },
+      "status": {
+        "failed": "失败"
+      },
+      "errors": {
+        "packageMissing": "目录中找不到该包，无法恢复。",
+        "installerMissing": "找不到安装程序信息，无法恢复。",
+        "rollbackFailed": "回滚失败: {{detail}}"
+      },
+      "tabs": {
+        "install": "安装",
+        "update": "更新",
+        "other": "删除·回滚"
+      },
+      "session": {
+        "launch": "启动 {{name}}",
+        "launchUnnamed": "启动 AviUtl2"
+      },
+      "backup": {
+        "description": "管理备份模式期间安装和更新的项目。",
+        "uninstall": "卸载",
+        "uninstallBusy": "正在卸载…",
+        "restore": "恢复",
+        "restoreBusy": "正在恢复…",
+        "errors": {
+          "uninstallFailed": "卸载失败：{{detail}}",
+          "restoreFailed": "恢复失败：{{detail}}",
+          "packageMissing": "目录中找不到该软件包，无法操作。"
+        }
+      },
+      "environmentLabel": "{{name}} 的历史"
+    },
+    "customShortcuts": {
+      "title": "自定义快捷方式",
+      "description": "可以添加显示在侧边栏“自定义快捷方式”中的专属快捷方式。",
+      "empty": "尚未添加快捷方式",
+      "nameLabel": "名称",
+      "namePlaceholder": "例：打开官方网站",
+      "keyLabel": "快捷键",
+      "keyPlaceholder": "点击输入",
+      "keyRecording": "请按下按键…",
+      "keyClear": "清除",
+      "keyHint": "请输入包含 Ctrl、Alt 或 Shift 中至少一个的组合键",
+      "actionLabel": "动作",
+      "actionType": {
+        "url": "在浏览器中打开 URL",
+        "launch": "启动应用程序",
+        "openPath": "打开文件或文件夹",
+        "customLaunch": "添加自定义启动"
+      },
+      "actionValue": {
+        "url": {
+          "label": "URL",
+          "placeholder": "https://example.com"
+        },
+        "launch": {
+          "label": "可执行文件",
+          "placeholder": "C:\\Program Files\\App\\app.exe"
+        },
+        "openPath": {
+          "label": "路径",
+          "placeholder": "C:\\Users\\...\\file.txt"
+        },
+        "customLaunch": {
+          "label": "工作区",
+          "placeholder": "选择工作区"
+        }
+      },
+      "actionArgsLabel": "参数（可选）",
+      "actionArgsPlaceholder": "例：--fullscreen \"C:\\path\\to\\file\"",
+      "workingDirLabel": "工作目录（可选）",
+      "workingDirPlaceholder": "留空时使用 Windows 默认工作目录",
+      "browse": "浏览",
+      "iconLabel": "图标",
+      "iconPresetLabel": "从预设中选择",
+      "iconPngSelect": "选择 PNG 图片",
+      "iconPngChange": "更换 PNG 图片",
+      "iconPngPath": "PNG：{{path}}",
+      "add": "添加",
+      "delete": "删除",
+      "errors": {
+        "nameRequired": "请输入名称",
+        "actionValueRequired": "请输入 URL 或路径",
+        "modifierRequired": "请包含 Ctrl、Alt 或 Shift 中至少一个",
+        "pngOnly": "请选择 PNG 图片",
+        "invalid": "无法添加快捷方式",
+        "duplicateKey": "{{key}} 已被“{{name}}”使用",
+        "workspaceRequired": "请选择工作区"
+      },
+      "other": "其他",
+      "iconPicker": {
+        "title": "选择图标",
+        "searchPlaceholder": "按图标名称搜索…",
+        "count": "{{shown}} / {{total}} 个",
+        "empty": "没有匹配的图标"
+      },
+      "editTitle": "编辑快捷方式",
+      "update": "更新",
+      "cancel": "取消",
+      "browseFile": "文件",
+      "browseFolder": "文件夹",
+      "workspaceEmpty": "请先在“自定义启动”页面创建工作区"
+    },
+    "builtinShortcuts": {
+      "title": "现有快捷键",
+      "description": "可以更改主菜单和快捷方式等现有项目的键盘快捷键。",
+      "reset": "恢复默认",
+      "remove": "删除",
+      "disabled": "未设置"
+    },
+    "sidebarOrder": {
+      "title": "侧边栏排序",
+      "description": "可以通过拖放重新排列主菜单、快捷方式和自定义快捷方式中的项目。",
+      "reset": "恢复默认顺序",
+      "empty": "没有显示中的项目"
+    },
+    "backup": {
+      "title": "备份",
+      "description": "更新前保存文件，以便之后恢复到原文件。",
+      "mode": {
+        "title": "备份模式",
+        "description": "启用后，更新前会将覆盖的目标文件移动到备份文件夹，并可从历史页面恢复。安装和更新的项目也会在历史页面中管理。"
+      },
+      "dir": {
+        "title": "备份文件夹",
+        "description": "留空时使用 AviUtl2 data 文件夹中的 .backup 文件夹。",
+        "placeholder": "例如: C:\\AviUtl2\\data\\.backup",
+        "dialogTitle": "选择备份文件夹",
+        "save": "保存",
+        "reset": "恢复默认",
+        "defaultPath": "默认文件夹："
+      }
+    }
+  },
+  "environments": {
+    "description": "可以注册并切换多个 AviUtl2 环境（安装位置）。切换后，插件·脚本的安装目标和检测结果会切换为该环境。",
+    "active": "使用中",
+    "portableBadge": "便携",
+    "use": "使用",
+    "edit": "编辑",
+    "delete": "删除",
+    "cancel": "取消",
+    "save": "更新",
+    "add": "添加",
+    "addTitle": "添加环境",
+    "editTitle": "编辑环境",
+    "nameLabel": "显示名称",
+    "namePlaceholder": "例: 便携版 / 测试用（留空则使用文件夹名）",
+    "rootLabel": "AviUtl2 文件夹",
+    "rootPlaceholder": "包含 aviutl2.exe 的文件夹",
+    "rootDialogTitle": "AviUtl2 根文件夹",
+    "portableLabel": "便携模式（将 data 文件夹放在 AviUtl2 文件夹内）",
+    "rootRequired": "请选择 AviUtl2 文件夹。",
+    "activeCannotRemove": "无法删除正在使用的环境。请先切换到其他环境。",
+    "empty": "没有已注册的环境",
+    "messages": {
+      "switched": "已切换到 {{name}}。",
+      "added": "已添加环境。",
+      "updated": "已更新环境。",
+      "removed": "已删除环境。"
+    }
+  },
+  "sidebar": {
+    "description": "可选择在左侧主菜单和快捷方式中显示的项目。关闭的项目将不会显示在侧边栏中，其键盘快捷键也将被禁用。"
+  },
+  "extensionsPage": {
+    "title": "扩展功能",
+    "description": "管理 AviUtl2 环境、备份、侧边栏排序、自定义快捷方式、快捷键修改、包列表、包注册页面、目录数据、下载限制以及隐藏（屏蔽）设置。"
+  },
+  "historyPage": {
+    "title": "历史",
+    "description": "可以查看安装、更新、回滚、删除的历史记录。如果有备份，可以恢复到上一个版本。"
+  },
+  "customLaunch": {
+    "title": "自定义启动",
+    "description": "将应用或 URL 批量启动并排列到屏幕区域中。",
+    "openConfig": "设置区域",
+    "loading": "加载中…",
+    "reload": "重新加载",
+    "save": "保存",
+    "launch": "启动",
+    "delete": "删除",
+    "primary": "主显示器",
+    "zoneDefaultPrefix": "区域",
+    "monitors": {
+      "title": "显示器"
+    },
+    "zones": {
+      "title": "区域（{{count}}）",
+      "empty": "还没有区域。请点击“设置区域”，在各显示器上拖动创建区域。"
+    },
+    "workspaces": {
+      "title": "工作区（{{count}}）",
+      "add": "添加工作区",
+      "empty": "工作区是“要启动的应用/URL”与“目标区域”的组合。设置全局快捷键后可在其他应用中直接启动。"
+    },
+    "workspace": {
+      "defaultName": "工作区 {{index}}",
+      "namePlaceholder": "工作区名称",
+      "hotkeyPlaceholder": "快捷键 例: Ctrl+Alt+1",
+      "noHotkey": "无快捷键",
+      "unsaved": "未保存",
+      "registered": "已注册",
+      "registerFailed": "注册失败",
+      "emptyItems": "没有项目。请点击“添加项目”添加应用或 URL。",
+      "addItem": "添加项目"
+    },
+    "item": {
+      "typeLabel": "类型",
+      "typeApp": "应用",
+      "typeUrl": "URL / 浏览器",
+      "zoneLabel": "目标区域",
+      "zoneUnselected": "未选择区域",
+      "testLaunch": "测试启动",
+      "displayName": "显示名称",
+      "displayNamePlaceholder": "（可选）例: 计算器 / AviUtl2",
+      "urlDisplayNamePlaceholder": "（可选）例: 文档 / YouTube",
+      "processName": "进程名",
+      "appPath": "可执行文件",
+      "args": "参数",
+      "workingDir": "工作目录",
+      "workingDirPlaceholder": "（可选）",
+      "browser": "浏览器",
+      "browserDefault": "默认浏览器",
+      "appWindow": "--app 窗口（无标签页・仅限 Chromium）",
+      "skipWindowPlacement": "跳过窗口定位（适用于控制台或后台应用）",
+      "zoneNotRequired": "不定位（无需区域）"
+    },
+    "overlay": {
+      "title": "配置模式",
+      "create": "拖动创建区域",
+      "move": "选中并拖动移动",
+      "resize": "拖动右下角手柄调整大小",
+      "delete": "Delete 删除",
+      "finish": "完成 (Esc)",
+      "resizeTitle": "拖动调整大小",
+      "newZone": "新区域",
+      "monitorFallback": "显示器 {{index}}"
+    },
+    "messages": {
+      "saved": "已保存“{{name}}”",
+      "deleted": "已删除“{{name}}”",
+      "launching": "正在启动“{{name}}”…",
+      "testLaunching": "正在执行测试启动…"
+    },
+    "picker": {
+      "openButton": "从运行中的应用添加",
+      "title": "选择运行中的应用",
+      "searchPlaceholder": "按窗口标题、exe 名称或路径搜索…",
+      "createZone": "将当前窗口位置创建为新区域并分配",
+      "empty": "未找到可选择的窗口",
+      "pathUnavailable": "无法获取路径（可能需要管理员权限）",
+      "uwpApp": "UWP / Store 应用",
+      "uwpWarning": "UWP 宿主（可能无法直接重启）",
+      "cancel": "取消",
+      "add": "添加",
+      "addCount": "添加 {{count}} 项",
+      "selectAll": "全选",
+      "deselectAll": "取消全选",
+      "selectedCount": "已选择 {{count}} 项",
+      "clearSelection": "清除选择",
+      "added": "已添加“{{name}}”（请记得保存工作区）",
+      "addedWithZone": "已添加“{{name}}”及当前窗口位置区域（请记得保存工作区）",
+      "addedMany": "已添加 {{count}} 个应用（请记得保存工作区）",
+      "addedManyWithZone": "已添加 {{count}} 个应用及当前窗口位置区域（请记得保存工作区）"
+    },
+    "installedPicker": {
+      "openButton": "从已安装的应用添加",
+      "title": "选择已安装的应用",
+      "searchPlaceholder": "按应用名、进程名或路径搜索…",
+      "filterAll": "全部",
+      "filterPackaged": "UWP / Store",
+      "filterDesktop": "桌面应用",
+      "count": "{{shown}} / {{total}} 项",
+      "empty": "未找到匹配的应用"
+    }
   }
 }

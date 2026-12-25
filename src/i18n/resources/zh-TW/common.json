@@ -35,6 +35,7 @@
     "preparing": "準備中...",
     "processing": "處理中...",
     "done": "完成",
+    "completed": "已完成",
     "error": "發生錯誤"
   },
   "installerActions": {
@@ -62,7 +63,11 @@
     "downloadSourceMissing": "未指定下載來源。",
     "installerSourceInvalid": "installer.source 格式無效。",
     "installerInstallStepInvalid": "installer.installSteps[{{index}}] 格式無效。",
-    "installerUninstallStepInvalid": "installer.uninstallSteps[{{index}}] 格式無效。"
+    "installerUninstallStepInvalid": "installer.uninstallSteps[{{index}}] 格式無效。",
+    "rollbackBackupMissing": "找不到上一版本的備份。",
+    "downloadSourceDisabled": "設定中已停用從此來源下載。請在側邊欄的「擴充功能」頁面中啟用。",
+    "installLogWriteFailed": "儲存歷史日誌失敗：{{detail}}",
+    "installLogClearFailed": "清除歷史日誌失敗：{{detail}}"
   },
   "submit": {
     "successDefault": "提交完成。",
@@ -98,6 +103,8 @@
     "updating": "更新中...",
     "updateNow": "立即更新",
     "appliedMessage": "更新已套用。請重新啟動應用。",
+    "checkFailed": "無法檢查更新。請檢查網路連線後再試。",
+    "unsupported": "純 Web 開發環境不支援更新檢查。",
     "failed": "更新失敗。請檢查網路連線與權限。"
   },
   "windowControls": {
@@ -109,7 +116,8 @@
     "windowTitles": {
       "setup": "設定",
       "main": "AviUtl2 目錄",
-      "boothLogin": "BOOTH 登入"
+      "boothLogin": "BOOTH 登入",
+      "iconPicker": "選擇圖示"
     },
     "errors": {
       "aviutlFolderRequired": "請選擇 AviUtl2 資料夾。",
@@ -117,7 +125,13 @@
       "aviutlExeNotFound": "找不到 aviutl2.exe：{{path}}",
       "launchAviutlFailed": "啟動 AviUtl2 失敗：{{detail}}",
       "exedit2NotInstalled": "尚未安裝 Kenkun.AviUtlExEdit2。請先安裝後再試。",
-      "aviutlRootNotConfigured": "settings.json 中尚未設定 AviUtl2 的根資料夾。"
+      "aviutlRootNotConfigured": "settings.json 中尚未設定 AviUtl2 的根資料夾。",
+      "profileNotFound": "找不到指定的 AviUtl2 環境。",
+      "profileDuplicate": "相同的 AviUtl2 資料夾已註冊。",
+      "profileActiveCannotRemove": "無法刪除使用中的 AviUtl2 環境。",
+      "profileBusy": "套件操作進行中，無法變更 AviUtl2 環境。",
+      "profileMismatch": "目前 AviUtl2 環境與操作開始時不一致，已中止操作。",
+      "operationLockReleaseFailed": "無法確認操作鎖已釋放。如果後續操作仍被拒絕，請重新啟動應用。"
     }
   }
 }

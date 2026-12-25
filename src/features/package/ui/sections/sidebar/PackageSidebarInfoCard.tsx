@@ -73,7 +73,9 @@ export default function PackageSidebarInfoCard({
     <div className={cn(surface.cardSection, 'space-y-4')}>
       <div className={cn(layout.rowBetween, text.bodySmMuted)}>
         <span>{t('common:labels.id')}</span>
-        <span className="text-slate-800 dark:text-slate-200 font-mono select-text">{item.id}</span>
+        <span className="text-slate-800 dark:text-slate-200 font-mono select-text">
+          {item.id || t('preview.idUnset')}
+        </span>
       </div>
       <div className={cn(layout.rowBetween, text.bodySmMuted)}>
         <span>{t('common:labels.author')}</span>

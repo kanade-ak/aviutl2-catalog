@@ -7,9 +7,17 @@ export type InstallerInstallAction = Installation['installSteps'][number];
 export type InstallerUninstallAction = Installation['uninstallSteps'][number];
 export type InstallerAction = InstallerInstallAction | InstallerUninstallAction;
 
+export type InstallerMacroDirOverrides = {
+  appDir: string;
+  pluginsDir: string;
+  scriptsDir: string;
+  dataDir: string;
+};
+
 export type InstallerMacroContext = {
   tmpDir: string;
   downloadPath?: string;
+  dirOverrides?: InstallerMacroDirOverrides;
 };
 
 export type DownloadProgress = {
@@ -20,6 +28,7 @@ export type DownloadProgress = {
 export type DownloadOptions = {
   onProgress?: (progress: DownloadProgress) => void;
   taskId?: string;
+  skipPolicy?: boolean;
 };
 
 export type DownloadEventPayload = {
@@ -31,14 +40,21 @@ export type DownloadEventPayload = {
 
 export type InstallerConfigLike = {
   source?: InstallerSource;
+  downloadSha256?: string;
   installSteps: InstallerInstallAction[];
   uninstallSteps: InstallerUninstallAction[];
 };
 
 export type InstallerRunnableItem = {
   id: string;
+  name?: string;
   installer?: Installer;
   latestVersion?: string;
+  installedVersion?: string;
+  versions?: Array<{ version: string; files: Array<{ path: string; xxh128?: string }> }>;
+  relations?: {
+    requires?: string[];
+  };
 };
 
 export type SetDetectedOneAction = {
@@ -46,7 +62,12 @@ export type SetDetectedOneAction = {
   payload: { id: string; result: DetectResult; forceLatest?: boolean };
 };
 
-export type CatalogDispatchFn = ((action: SetDetectedOneAction) => void) | null | undefined;
+export type SetInstalledMapAction = {
+  type: 'SET_INSTALLED_MAP';
+  payload: Record<string, string>;
+};
+
+export type CatalogDispatchFn = ((action: SetDetectedOneAction | SetInstalledMapAction) => void) | null | undefined;
 
 export type InstallProgressPhase = 'init' | 'running' | 'step-complete' | 'error' | 'done';
 

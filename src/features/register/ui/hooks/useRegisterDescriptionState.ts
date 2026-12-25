@@ -2,6 +2,8 @@
  * 詳細説明入力の状態とプレビュー生成を扱う hook
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { loadMarkdown } from '@/utils/catalogClient';
+import { useCatalog } from '@/utils/catalogStore';
 import { getDescriptionSourceUrl, isHttpsUrl } from '../../model/helpers';
 import type { RegisterPackageForm } from '../../model/types';
 import type { RegisterMarkdownTab } from '../types';
@@ -25,9 +27,20 @@ export default function useRegisterDescriptionState({
   const [externalDescriptionStatus, setExternalDescriptionStatus] = useState('idle');
   const latestDescriptionTextRef = useRef(packageForm.descriptionText);
 
+  const { catalogSource } = useCatalog();
   const isExternalDescription = packageForm.descriptionMode === 'external';
   const descriptionPreviewSource = isExternalDescription ? externalDescriptionText : packageForm.descriptionText;
-  const descriptionPreviewHtml = useMarkdownPreview(descriptionPreviewSource, descriptionTab);
+  const previewBaseUrl = isExternalDescription ? packageForm.descriptionUrl.trim() : catalogBaseUrl;
+  const previewGithubRef =
+    !isExternalDescription && catalogSource && catalogSource.kind !== 'local'
+      ? catalogSource.commitSha || catalogSource.ref
+      : undefined;
+  const descriptionPreviewHtml = useMarkdownPreview(
+    descriptionPreviewSource,
+    descriptionTab,
+    previewBaseUrl,
+    previewGithubRef,
+  );
   const hasExternalDescriptionUrl = isExternalDescription && isHttpsUrl(packageForm.descriptionUrl);
   const isExternalDescriptionLoaded = hasExternalDescriptionUrl && externalDescriptionStatus === 'success';
 
@@ -49,6 +62,13 @@ export default function useRegisterDescriptionState({
       }
       return;
     }
+
+    // inline モードで本文が入力済み (下書き復元/ソース読込済み/JSON 取込済み/編集中) ならリモート原本で上書きしない
+    if (!isExternalDescription && latestDescriptionTextRef.current.trim().length > 0) {
+      setDescriptionLoading(false);
+      return;
+    }
+
     let cancelled = false;
     const targetId = packageForm.id;
     const initialDescriptionText = latestDescriptionTextRef.current;
@@ -59,20 +79,15 @@ export default function useRegisterDescriptionState({
     setDescriptionLoading(true);
     (async () => {
       try {
-        const res = await fetch(descriptionSourceUrl);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const text = await res.text();
+        const text = await loadMarkdown(descriptionSourceUrl, '');
         if (cancelled) return;
         if (isExternalDescription) {
           setExternalDescriptionText(text);
           setExternalDescriptionStatus('success');
           return;
         }
-        // 非同期競合で別パッケージに上書きしないよう、id が一致する時だけ反映する。
         setPackageForm((prev) =>
-          prev.id === targetId && prev.descriptionText === initialDescriptionText
+          prev.id === targetId && !prev.descriptionText.trim() && prev.descriptionText === initialDescriptionText
             ? { ...prev, descriptionText: text }
             : prev,
         );
@@ -83,11 +98,7 @@ export default function useRegisterDescriptionState({
           setExternalDescriptionStatus('error');
           return;
         }
-        setPackageForm((prev) =>
-          prev.id === targetId && prev.descriptionText === initialDescriptionText
-            ? { ...prev, descriptionText: '' }
-            : prev,
-        );
+        // 読込失敗時も既存本文を消去しない
       } finally {
         if (!cancelled) setDescriptionLoading(false);
       }

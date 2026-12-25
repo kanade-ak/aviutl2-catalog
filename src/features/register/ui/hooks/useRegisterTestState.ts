@@ -2,11 +2,25 @@
  * インストール／削除テストの進行状態を管理する hook
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as tauriDialog from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
+import { getActiveProfileIdSync } from '@/utils/aviutl2Profiles';
+import { getCatalogSourceGeneration } from '@/utils/catalogSource';
 import { getDetectedVersion, isDetectedResult } from '@/utils/detectResult';
 import { detectInstalledVersionsMap } from '@/utils/installed-map';
 import { runInstallerForItem, runUninstallerForItem } from '@/utils/installer';
-import { buildInstallerTestItem, validateInstallerForTest, validateUninstallerForTest } from '../../model/form';
+import {
+  cleanupRegisterTestSandbox,
+  createRegisterTestSandbox,
+  expandMacros,
+  type RegisterTestSandbox,
+} from '@/utils/installer/macros';
+import {
+  buildInstallerTestItem,
+  getInstallerVersionTestWarning,
+  validateInstallerForTest,
+  validateUninstallerForTest,
+} from '../../model/form';
 import { computeRegisterRelevantHash, resolveRegisterCatalogRelevantHash } from '../../model/registerTestRequirement';
 import type { RegisterCatalogItem, RegisterPackageForm } from '../../model/types';
 import type { InstallerTestItem, InstallerTestProgress, RegisterTestOperation } from '../types';
@@ -14,9 +28,10 @@ import type { InstallerTestItem, InstallerTestProgress, RegisterTestOperation } 
 interface UseRegisterTestStateArgs {
   packageForm: RegisterPackageForm;
   selectedPackageId: string;
+  activeDraftId: string;
   catalogItems: RegisterCatalogItem[];
-  flushDraftBeforeTest?: () => void;
-  onTestPassed?: (kind: 'installer' | 'uninstaller') => void;
+  flushDraftBeforeTest?: (forceSave?: boolean) => void;
+  onTestPassed?: (kind: 'installer' | 'uninstaller', testedHash: string) => void;
 }
 
 type RegisterTestOperationPayload = Omit<RegisterTestOperation, 'key'>;
@@ -74,6 +89,7 @@ function normalizeOperation(
 export default function useRegisterTestState({
   packageForm,
   selectedPackageId,
+  activeDraftId,
   catalogItems,
   flushDraftBeforeTest,
   onTestPassed,
@@ -90,10 +106,29 @@ export default function useRegisterTestState({
   const [uninstallerTestOperations, setUninstallerTestOperations] = useState<RegisterTestOperation[]>([]);
   const installerTestTokenRef = useRef(0);
   const uninstallerTestTokenRef = useRef(0);
-  const installerTestBusyRef = useRef(false);
-  const uninstallerTestBusyRef = useRef(false);
+  const testBusyRef = useRef(false);
   const installerOperationSeqRef = useRef(0);
   const uninstallerOperationSeqRef = useRef(0);
+  const latestRelevantHashRef = useRef('');
+  const sandboxRef = useRef<{ sandbox: RegisterTestSandbox; relevantHash: string } | null>(null);
+
+  const disposeSandbox = useCallback(async () => {
+    const active = sandboxRef.current;
+    sandboxRef.current = null;
+    if (active) {
+      await cleanupRegisterTestSandbox(active.sandbox.rootDir);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      const active = sandboxRef.current;
+      sandboxRef.current = null;
+      if (active) {
+        void cleanupRegisterTestSandbox(active.sandbox.rootDir);
+      }
+    };
+  }, []);
 
   const pushInstallerOperation = useCallback((operation: Partial<RegisterTestOperationPayload> | null | undefined) => {
     const normalized = normalizeOperation(operation);
@@ -119,17 +154,24 @@ export default function useRegisterTestState({
     },
     [],
   );
+
   const currentRelevantHash = useMemo(() => computeRegisterRelevantHash(packageForm), [packageForm]);
+  latestRelevantHashRef.current = currentRelevantHash;
+
+  const effectiveCatalogId = packageForm.id.trim() || selectedPackageId.trim();
   const catalogRelevantHash = useMemo(
-    () => resolveRegisterCatalogRelevantHash(catalogItems, selectedPackageId),
-    [catalogItems, selectedPackageId],
+    () => resolveRegisterCatalogRelevantHash(catalogItems, effectiveCatalogId),
+    [catalogItems, effectiveCatalogId],
   );
   const testsRequired = useMemo(
     () => !catalogRelevantHash || catalogRelevantHash !== currentRelevantHash,
     [catalogRelevantHash, currentRelevantHash],
   );
 
-  const installerTestValidation = useMemo(() => validateInstallerForTest(packageForm), [packageForm]);
+  const installerTestValidation = useMemo(
+    () => validateInstallerForTest(packageForm) || getInstallerVersionTestWarning(packageForm),
+    [packageForm],
+  );
   const installerTestRatio = installerTestProgress?.ratio ?? 0;
   const installerTestPercent = installerTestProgress?.percent ?? Math.round(installerTestRatio * 100);
   const installerTestLabel = installerTestProgress?.label ?? '';
@@ -165,10 +207,10 @@ export default function useRegisterTestState({
         : '';
 
   useEffect(() => {
+    // テスト実行中は token / busy をリセットしない
+    if (testBusyRef.current) return;
     installerTestTokenRef.current += 1;
     uninstallerTestTokenRef.current += 1;
-    installerTestBusyRef.current = false;
-    uninstallerTestBusyRef.current = false;
     installerOperationSeqRef.current = 0;
     uninstallerOperationSeqRef.current = 0;
     setInstallerTestRunning(false);
@@ -180,10 +222,43 @@ export default function useRegisterTestState({
     setUninstallerTestError('');
     setUninstallerTestDone(false);
     setUninstallerTestOperations([]);
-  }, [catalogRelevantHash, currentRelevantHash, selectedPackageId]);
+    if (sandboxRef.current && sandboxRef.current.relevantHash !== currentRelevantHash) {
+      void disposeSandbox();
+    }
+  }, [activeDraftId, catalogRelevantHash, currentRelevantHash, disposeSandbox, selectedPackageId]);
+
+  const expandTestItemVersionsForSandbox = useCallback(
+    async (testItem: InstallerTestItem, sandbox: RegisterTestSandbox): Promise<InstallerTestItem> => {
+      const versions = await Promise.all(
+        (testItem.versions ?? []).map(async (entry) => ({
+          ...entry,
+          files: await Promise.all(
+            (entry.files ?? []).map(async (file) => ({
+              ...file,
+              path: String(await expandMacros(file.path, { tmpDir: '', downloadPath: '', dirOverrides: sandbox.dirs })),
+            })),
+          ),
+        })),
+      );
+      return { ...testItem, versions };
+    },
+    [],
+  );
+
+  const confirmExternalCommandIfNeeded = useCallback(
+    async (steps: readonly { action: string }[]): Promise<boolean> => {
+      const hasExternalCommand = steps.some((step) => step.action === 'run' || step.action === 'runAuoSetup');
+      if (!hasExternalCommand) return true;
+      return await tauriDialog.confirm(t('register:tests.confirmExternalCommandMessage'), {
+        title: t('register:tests.confirmExternalCommandTitle'),
+        kind: 'warning',
+      });
+    },
+    [t],
+  );
 
   const handleInstallerTest = useCallback(async () => {
-    if (installerTestRunning || installerTestBusyRef.current) return;
+    if (testBusyRef.current || installerTestRunning || uninstallerTestRunning) return;
     setInstallerTestError('');
     setInstallerTestDetectedVersion('');
     installerOperationSeqRef.current = 0;
@@ -191,15 +266,30 @@ export default function useRegisterTestState({
     if (installerTestValidation) {
       return;
     }
-    flushDraftBeforeTest?.();
+    const testedHash = computeRegisterRelevantHash(packageForm);
     const testItem: InstallerTestItem = buildInstallerTestItem(packageForm);
-    // token により「最後に開始したテスト」の結果だけを採用する。
+    testBusyRef.current = true;
     const token = installerTestTokenRef.current + 1;
     installerTestTokenRef.current = token;
-    installerTestBusyRef.current = true;
-    setInstallerTestRunning(true);
-    setInstallerTestProgress({ ratio: 0, percent: 0, label: t('common:status.preparing'), phase: 'init' });
+    let started = false;
+    let createdSandbox: RegisterTestSandbox | null = null;
     try {
+      if (!(await confirmExternalCommandIfNeeded(testItem.installer?.installSteps ?? []))) {
+        return;
+      }
+      started = true;
+      const expectedProfileId = getActiveProfileIdSync().trim();
+      const expectedCatalogGeneration = getCatalogSourceGeneration();
+      try {
+        flushDraftBeforeTest?.(true);
+      } catch {
+        // 一時保存の失敗でテストを止めない
+      }
+      setInstallerTestRunning(true);
+      setInstallerTestProgress({ ratio: 0, percent: 0, label: t('common:status.preparing'), phase: 'init' });
+      await disposeSandbox();
+      createdSandbox = await createRegisterTestSandbox(expectedProfileId || 'default');
+      sandboxRef.current = { sandbox: createdSandbox, relevantHash: testedHash };
       await runInstallerForItem(
         testItem,
         null,
@@ -211,12 +301,23 @@ export default function useRegisterTestState({
           if (installerTestTokenRef.current !== token) return;
           pushInstallerOperation(operation);
         },
+        {
+          skipHistory: true,
+          testMode: true,
+          expectedProfileId: expectedProfileId || undefined,
+          expectedCatalogGeneration,
+          macroDirOverrides: createdSandbox.dirs,
+        },
       );
       if (installerTestTokenRef.current !== token) return;
       let detectedVersion = '';
       let detectedSuccessfully = false;
       try {
-        const map = await detectInstalledVersionsMap([testItem]);
+        const expandedTestItem = await expandTestItemVersionsForSandbox(testItem, createdSandbox);
+        const map = await detectInstalledVersionsMap([expandedTestItem], {
+          bypassCache: true,
+          expectedProfileId: expectedProfileId || undefined,
+        });
         if (installerTestTokenRef.current !== token) return;
         const detectedResult = map[testItem.id];
         detectedVersion = getDetectedVersion(detectedResult);
@@ -231,26 +332,42 @@ export default function useRegisterTestState({
       if (!detectedSuccessfully || !detectedVersion.trim()) {
         throw new Error(t('errors.installerDetectIncomplete'));
       }
+      if (testItem.latestVersion && detectedVersion.trim() !== testItem.latestVersion.trim()) {
+        throw new Error(
+          t('register:errors.installerVersionMismatch', {
+            detected: detectedVersion,
+            expected: testItem.latestVersion,
+          }),
+        );
+      }
       if (installerTestTokenRef.current === token) {
-        onTestPassed?.('installer');
+        onTestPassed?.('installer', testedHash);
       }
     } catch (err) {
+      if (createdSandbox && sandboxRef.current?.sandbox.rootDir === createdSandbox.rootDir) {
+        await disposeSandbox();
+      }
       if (installerTestTokenRef.current !== token) return;
       const detail = err instanceof Error ? err.message : String(err) || t('common:errors.unknown');
       setInstallerTestError(t('register:errors.installerTestFailed', { detail }));
-      setInstallerTestProgress((prev) => ({
-        ratio: prev?.ratio ?? 1,
-        percent: prev?.percent ?? 100,
-        label: t('register:errors.installerError'),
-        phase: 'error',
-      }));
+      if (started) {
+        setInstallerTestProgress((prev) => ({
+          ratio: prev?.ratio ?? 1,
+          percent: prev?.percent ?? 100,
+          label: t('register:errors.installerError'),
+          phase: 'error',
+        }));
+      }
     } finally {
       if (installerTestTokenRef.current === token) {
         setInstallerTestRunning(false);
-        installerTestBusyRef.current = false;
+        testBusyRef.current = false;
       }
     }
   }, [
+    confirmExternalCommandIfNeeded,
+    disposeSandbox,
+    expandTestItemVersionsForSandbox,
     flushDraftBeforeTest,
     installerTestRunning,
     installerTestValidation,
@@ -258,10 +375,11 @@ export default function useRegisterTestState({
     packageForm,
     pushInstallerOperation,
     t,
+    uninstallerTestRunning,
   ]);
 
   const handleUninstallerTest = useCallback(async () => {
-    if (uninstallerTestRunning || uninstallerTestBusyRef.current) return;
+    if (testBusyRef.current || installerTestRunning || uninstallerTestRunning) return;
     setUninstallerTestError('');
     setUninstallerTestDone(false);
     uninstallerOperationSeqRef.current = 0;
@@ -269,15 +387,30 @@ export default function useRegisterTestState({
     if (uninstallerTestValidation) {
       return;
     }
-    flushDraftBeforeTest?.();
+    const testedHash = computeRegisterRelevantHash(packageForm);
     const testItem: InstallerTestItem = buildInstallerTestItem(packageForm);
-    // インストールテスト同様、競合する非同期結果を token で抑止する。
+    testBusyRef.current = true;
     const token = uninstallerTestTokenRef.current + 1;
     uninstallerTestTokenRef.current = token;
-    uninstallerTestBusyRef.current = true;
-    setUninstallerTestRunning(true);
     let hasNonSkipOperation = false;
+    let ephemeralSandbox: RegisterTestSandbox | null = null;
     try {
+      if (!(await confirmExternalCommandIfNeeded(testItem.installer?.uninstallSteps ?? []))) {
+        return;
+      }
+      const expectedProfileId = getActiveProfileIdSync().trim();
+      const expectedCatalogGeneration = getCatalogSourceGeneration();
+      try {
+        flushDraftBeforeTest?.(true);
+      } catch {
+        // 一時保存の失敗でテストを止めない
+      }
+      setUninstallerTestRunning(true);
+      let targetSandbox = sandboxRef.current?.relevantHash === testedHash ? sandboxRef.current.sandbox : null;
+      if (!targetSandbox) {
+        ephemeralSandbox = await createRegisterTestSandbox(expectedProfileId || 'default');
+        targetSandbox = ephemeralSandbox;
+      }
       await runUninstallerForItem(
         testItem,
         null,
@@ -289,26 +422,58 @@ export default function useRegisterTestState({
           }
           pushUninstallerOperation(normalized);
         },
+        {
+          skipHistory: true,
+          testMode: true,
+          expectedProfileId: expectedProfileId || undefined,
+          expectedCatalogGeneration,
+          macroDirOverrides: targetSandbox.dirs,
+        },
       );
       if (!hasNonSkipOperation) {
         throw new Error(t('errors.uninstallerMissingTarget'));
       }
+      // 隔離サンドボックスからバージョン定義ファイルも削除されたことを検証する
+      const hasDetectableFiles =
+        Array.isArray(testItem.versions) &&
+        testItem.versions.some((entry) => Array.isArray(entry?.files) && entry.files.length > 0);
+      if (hasDetectableFiles) {
+        const expandedTestItem = await expandTestItemVersionsForSandbox(testItem, targetSandbox);
+        const map = await detectInstalledVersionsMap([expandedTestItem], {
+          bypassCache: true,
+          expectedProfileId: expectedProfileId || undefined,
+        });
+        const remaining = map[testItem.id];
+        if (remaining && remaining.kind !== 'missing') {
+          throw new Error(t('register:errors.uninstallerFilesRemaining'));
+        }
+      }
+      if (sandboxRef.current?.sandbox.rootDir === targetSandbox.rootDir) {
+        await disposeSandbox();
+      }
       if (uninstallerTestTokenRef.current === token) {
         setUninstallerTestDone(true);
-        onTestPassed?.('uninstaller');
+        onTestPassed?.('uninstaller', testedHash);
       }
     } catch (err) {
       if (uninstallerTestTokenRef.current !== token) return;
       const detail = err instanceof Error ? err.message : String(err) || t('common:errors.unknown');
       setUninstallerTestError(t('register:errors.uninstallerTestFailed', { detail }));
     } finally {
+      if (ephemeralSandbox) {
+        await cleanupRegisterTestSandbox(ephemeralSandbox.rootDir);
+      }
       if (uninstallerTestTokenRef.current === token) {
         setUninstallerTestRunning(false);
-        uninstallerTestBusyRef.current = false;
+        testBusyRef.current = false;
       }
     }
   }, [
+    confirmExternalCommandIfNeeded,
+    disposeSandbox,
+    expandTestItemVersionsForSandbox,
     flushDraftBeforeTest,
+    installerTestRunning,
     onTestPassed,
     packageForm,
     pushUninstallerOperation,

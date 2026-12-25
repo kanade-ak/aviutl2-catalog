@@ -25,7 +25,7 @@ export const catalogDetailPackageSchema = z.object({
 export const catalogDetailSchema = z.object({
   schemaVersion: z.number().int().nonnegative(),
   locale: localeSchema,
-  generatedAt: generatedAtSchema,
+  generatedAt: generatedAtSchema.optional(),
   packages: z.record(catalogPackageIdSchema, catalogDetailPackageSchema),
 });
 

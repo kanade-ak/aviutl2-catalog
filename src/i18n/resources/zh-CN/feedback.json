@@ -1,7 +1,9 @@
 {
   "header": {
     "title": "反馈",
-    "description": "请报告问题或提供意见",
+    "description": "将问题报告作为 GitHub Issue 提交。",
+    "dmNote": "也可通过 X（原 Twitter）（<x>{{x}}</x>）私信联系。",
+    "modifiedNote": "如使用改造版（非官方构建或分支），其中的问题或需求请勿向原版（官方仓库）反馈，请咨询改造版的发布者。",
     "issuesLink": "已报告的问题"
   },
   "shared": {
@@ -17,7 +19,7 @@
     "private": "私密",
     "publicTitle": "公开设置",
     "privateTitle": "私密设置",
-    "publicDescription": "<strong>标题</strong>和<strong>详细内容</strong>将会公开。联系方式、附件、设备信息等元数据将保持私密。",
+    "publicDescription": "<strong>标题</strong>、<strong>详情</strong>、<strong>联系方式</strong>和环境信息等将发布到公开 Issue 中，请注意不要填写邮箱等隐私信息。提交后将打开 GitHub 的新建 Issue 页面，附件和日志请在该页面添加。",
     "privateDescription": "意见/咨询的内容不会公开。仅开发者可查看"
   },
   "fields": {
@@ -26,7 +28,7 @@
     "contact": "联系方式",
     "bugTitlePlaceholder": "请输入问题的概要",
     "bugDetailPlaceholder": "请详细填写发生情况、重现步骤、预期行为等",
-    "bugContactPlaceholder": "电子邮件地址或 X 账号（开发者可能会联系您）",
+    "bugContactPlaceholder": "例如 X 账号（将公开显示在 Issue 中，请注意勿填私人邮箱）",
     "inquiryTitlePlaceholder": "请输入主题",
     "inquiryDetailPlaceholder": "请详细填写您的意见或咨询内容",
     "inquiryContactPlaceholder": "电子邮件地址或 X 账号（必要时开发者会联系您）"
@@ -53,10 +55,12 @@
     "unavailable": "无法获取日志。"
   },
   "submit": {
-    "sending": "发送中..."
+    "sending": "发送中...",
+    "openGitHub": "在 GitHub 创建 Issue"
   },
   "messages": {
     "bugSuccess": "问题报告已发送。感谢您的配合。",
+    "bugOpenedGitHub": "已打开 GitHub 的 Issue 创建页面。请确认内容后提交。",
     "inquirySuccess": "意见/咨询已发送。非常感谢。"
   },
   "errors": {

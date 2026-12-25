@@ -1,7 +1,5 @@
 import { memo } from 'react';
 import { AppWindow, FileCode2, FileInput, FileOutput, Package, Puzzle, SlidersHorizontal } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { resolvePackageTypeLabel } from '@/features/package/model/helpers';
 import { placeholderPatternStyle } from '../helpers';
 import { getPrimaryPackageTypeMeta } from '@/utils/query';
 import { layout, media } from '@/components/ui/_styles';
@@ -11,7 +9,8 @@ interface PackageCardThumbnailSectionProps {
   thumbnail: string;
   itemName: string;
   category: string;
-  typeLabel?: string;
+  categoryLabel: string;
+  showCategoryOverlay: boolean;
 }
 
 const categoryIconMap = {
@@ -23,16 +22,20 @@ const categoryIconMap = {
   'file-code-2': FileCode2,
 } as const;
 
-function PackageCardThumbnailSection({ thumbnail, itemName, category, typeLabel }: PackageCardThumbnailSectionProps) {
-  const { t } = useTranslation('common');
+function PackageCardThumbnailSection({
+  thumbnail,
+  itemName,
+  category,
+  categoryLabel,
+  showCategoryOverlay,
+}: PackageCardThumbnailSectionProps) {
   const packageTypeMeta = getPrimaryPackageTypeMeta(category);
   const CategoryIcon = packageTypeMeta ? categoryIconMap[packageTypeMeta.icon] : Package;
-  const categoryLabel = resolvePackageTypeLabel(category, t, t('packageTypes.other'), typeLabel);
 
   return (
     <div
       className={cn(
-        "relative shrink-0 aspect-square h-full after:absolute after:inset-y-0 after:left-0 after:w-px after:bg-slate-100 after:content-[''] dark:after:bg-slate-800",
+        "relative shrink-0 aspect-square h-full rounded-r-2xl overflow-hidden after:absolute after:inset-y-0 after:left-0 after:w-px after:bg-slate-100 after:content-[''] dark:after:bg-slate-800",
         thumbnail ? 'bg-slate-100 dark:bg-slate-800/50' : 'bg-white dark:bg-slate-900',
       )}
     >
@@ -58,11 +61,13 @@ function PackageCardThumbnailSection({ thumbnail, itemName, category, typeLabel 
         )}
       </div>
 
-      <div className="absolute top-2 right-2 z-10">
-        <span className="px-2 py-1 rounded-md bg-white/90 dark:bg-slate-900/80 border border-slate-200/50 dark:border-slate-700/50 text-[10px] text-slate-600 dark:text-slate-300 font-bold shadow-sm">
-          {categoryLabel}
-        </span>
-      </div>
+      {showCategoryOverlay ? (
+        <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+          <span className="rounded-md border border-slate-200/50 bg-white/90 px-2 py-1 text-[10px] font-bold text-slate-600 shadow-sm dark:border-slate-700/50 dark:bg-slate-900/80 dark:text-slate-300">
+            {categoryLabel}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

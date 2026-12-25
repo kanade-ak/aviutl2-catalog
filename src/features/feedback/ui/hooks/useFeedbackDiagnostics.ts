@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as tauriApp from '@tauri-apps/api/app';
-import { toInstalledPackages } from '../../model/helpers';
+import { groupAndSortInstalledPackages } from '../../model/helpers';
 import type { DeviceInfo, FeedbackDiagnosticsState, FeedbackMode } from '../../model/types';
-import { collectDeviceInfo, readAppLog } from '@/utils/diagnostics/collector';
+import { useCatalog } from '@/utils/catalogStore';
+import { collectDeviceInfo } from '@/utils/diagnostics/collector';
 import { loadInstalledMap } from '@/utils/installed-map';
 
 async function loadAppVersion() {
@@ -14,9 +15,10 @@ async function loadAppVersion() {
 }
 
 export default function useFeedbackDiagnostics(mode: FeedbackMode): FeedbackDiagnosticsState {
+  const { items: catalogItems } = useCatalog();
   const [device, setDevice] = useState<DeviceInfo | null>(null);
-  const [installedPackages, setInstalledPackages] = useState<string[]>([]);
-  const [appLog, setAppLog] = useState('');
+  const [installedMap, setInstalledMap] = useState<Record<string, string> | null>(null);
+  const [appLog] = useState('');
   const [appVersion, setAppVersion] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -40,11 +42,8 @@ export default function useFeedbackDiagnostics(mode: FeedbackMode): FeedbackDiag
       const version = await loadAppVersion();
       setIfActive(setAppVersion, version);
 
-      const installedMap = await loadInstalledMap().catch(() => null);
-      setIfActive(setInstalledPackages, toInstalledPackages(installedMap));
-
-      const appLogText = await readAppLog().catch(() => '');
-      setIfActive(setAppLog, appLogText || '');
+      const loadedInstalledMap = await loadInstalledMap().catch(() => null);
+      setIfActive(setInstalledMap, loadedInstalledMap);
 
       setIfActive(setLoading, false);
     };
@@ -55,9 +54,20 @@ export default function useFeedbackDiagnostics(mode: FeedbackMode): FeedbackDiag
     };
   }, [mode]);
 
+  const installedPackageGroups = useMemo(
+    () => groupAndSortInstalledPackages(installedMap, catalogItems),
+    [catalogItems, installedMap],
+  );
+
+  const installedPackages = useMemo(
+    () => installedPackageGroups.flatMap((group) => group.items.map((item) => item.entry)),
+    [installedPackageGroups],
+  );
+
   return {
     device,
     installedPackages,
+    installedPackageGroups,
     appLog,
     appVersion,
     loading,

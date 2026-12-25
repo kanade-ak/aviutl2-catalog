@@ -29,6 +29,9 @@
     "updateFailed": "Update failed\n\n{{detail}}",
     "pauseSaveFailed": "Could not save paused update settings\n\n{{detail}}"
   },
+  "runtime": {
+    "error": "Error"
+  },
   "changelog": {
     "loading": "Loading changelog...",
     "empty": "No changelog entries are available.",
